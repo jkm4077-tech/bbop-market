@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>뽑마켓 통합 관리자 V1.0</title>
+
+<style>
+:root{
+  --green:#078747;
+  --dark:#102d22;
+  --bg:#f4f7f5;
+  --line:#e2e8e4;
+  --text:#17251e;
+  --muted:#7b8981;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,"Malgun Gothic",sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+.hidden{display:none!important}
+button{border:0}
+a{text-decoration:none;color:inherit}
+.primary{
+  background:var(--green);
+  color:white;
+  padding:13px 20px;
+  border-radius:9px;
+  font-weight:bold;
+}
+.outline{
+  background:white;
+  color:var(--text);
+  border:1px solid var(--line);
+  padding:11px 16px;
+  border-radius:8px;
+}
+.login-screen{
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:linear-gradient(140deg,#0b3324,#087c46);
+}
+.login-card{
+  width:100%;
+  max-width:420px;
+  padding:40px 30px;
+  border-radius:22px;
+  background:white;
+  text-align:center;
+  box-shadow:0 15px 60px #0002;
+}
+.login-logo{
+  color:var(--green);
+  font-size:42px;
+  font-weight:900;
+  letter-spacing:-3px;
+}
+.brand-en{
+  font-size:11px;
+  letter-spacing:3px;
+  font-weight:bold;
+}
+.login-card h2{margin:30px 0 12px}
+.login-card p{
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.8;
+}
+.google{
+  width:100%;
+  background:white;
+  border:1px solid #d9e2dc;
+  padding:16px;
+  border-radius:10px;
+  font-weight:bold;
+  margin:20px 0 10px;
+}
+.google span{
+  color:#4285f4;
+  font-size:23px;
+  margin-right:10px;
+}
+.error{
+  color:#c53a3a;
+  font-size:13px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.sidebar{
+  position:fixed;
+  left:0;
+  top:0;
+  bottom:0;
+  width:245px;
+  background:var(--dark);
+  color:white;
+  display:flex;
+  flex-direction:column;
+  z-index:50;
+}
+.sidebar-logo{
+  padding:28px 25px;
+  border-bottom:1px solid #ffffff15;
+}
+.sidebar-logo strong{
+  font-size:30px;
+  letter-spacing:-2px;
+}
+.sidebar-logo small{
+  display:block;
+  color:#91d4ac;
+  font-size:10px;
+  letter-spacing:2px;
+  margin-top:6px;
+}
+.admin-profile{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:20px 15px;
+  padding:15px;
+  background:#ffffff0d;
+  border-radius:12px;
+}
+.avatar{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:#148b52;
+  display:grid;
+  place-items:center;
+  font-size:19px;
+  flex-shrink:0;
+}
+.profile-name{
+  font-size:14px;
+  overflow-wrap:anywhere;
+}
+.profile-role{
+  color:#91d4ac;
+  font-size:11px;
+  margin-top:5px;
+}
+.menu{
+  overflow:auto;
+  flex:1;
+  padding:0 12px 20px;
+}
+.menu-label{
+  font-size:10px;
+  letter-spacing:1px;
+  color:#7ba18d;
+  padding:18px 13px 8px;
+}
+.menu button{
+  width:100%;
+  padding:13px;
+  text-align:left;
+  background:transparent;
+  color:#c6d8ce;
+  border-radius:8px;
+  margin-bottom:3px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-size:14px;
+}
+.menu button:hover{
+  background:#ffffff0d;
+}
+.menu button.active{
+  background:var(--green);
+  color:white;
+  font-weight:bold;
+}
+.menu-icon{
+  width:22px;
+  text-align:center;
+  font-size:17px;
+}
+.sidebar-footer{
+  padding:16px;
+  border-top:1px solid #ffffff15;
+  color:#8fb39f;
+  font-size:11px;
+  line-height:1.8;
+}
+.workspace{
+  margin-left:245px;
+  min-height:100vh;
+}
+.topbar{
+  background:white;
+  height:75px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+  border-bottom:1px solid var(--line);
+  position:sticky;
+  top:0;
+  z-index:20;
+  gap:12px;
+}
+.topbar-left,.topbar-right{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.topbar-title{
+  font-size:19px;
+  font-weight:bold;
+}
+.mobile-menu{
+  display:none;
+  background:transparent;
+  font-size:24px;
+}
+.content{
+  padding:28px;
+  max-width:1600px;
+  margin:auto;
+}
+.welcome{
+  padding:30px;
+  background:linear-gradient(120deg,#075d35,#0b9853);
+  color:white;
+  border-radius:17px;
+  margin-bottom:24px;
+}
+.welcome h1{
+  margin:10px 0;
+  font-size:27px;
+  letter-spacing:-1px;
+}
+.welcome p{
+  font-size:14px;
+  opacity:.85;
+  line-height:1.7;
+  margin-bottom:0;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+.stat{
+  background:white;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:21px;
+  min-width:0;
+}
+.stat-label{
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:15px;
+}
+.stat-value{
+  font-size:26px;
+  font-weight:900;
+  letter-spacing:-1px;
+  overflow-wrap:anywhere;
+}
+.stat-note{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:10px;
+}
+.green{color:var(--green)}
+.red{color:#c63e3e}
+.panel{
+  background:white;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:23px;
+  margin-bottom:20px;
+}
+.panel-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:20px;
+}
+.panel-head h2{
+  font-size:18px;
+  margin:0;
+}
+.panel-head small{
+  color:var(--muted);
+}
+.two-columns{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+.status-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:15px 0;
+  border-bottom:1px solid #edf1ee;
+  font-size:14px;
+}
+.status-row:last-child{
+  border-bottom:0;
+}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  font-size:11px;
+  border-radius:6px;
+  background:#eef2ef;
+  color:#718078;
+  white-space:nowrap;
+}
+.badge.ok{
+  background:#e6f7ec;
+  color:#078747;
+}
+.badge.fail{
+  background:#fff0ee;
+  color:#c53a3a;
+}
+.quick-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+.quick{
+  background:#f7faf8;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:20px 12px;
+  text-align:center;
+  color:var(--text);
+}
+.quick:hover{
+  border-color:var(--green);
+}
+.quick span{
+  display:block;
+  font-size:28px;
+  margin-bottom:12px;
+}
+.quick strong{
+  font-size:13px;
+}
+.quick small{
+  display:block;
+  font-size:11px;
+  color:var(--muted);
+  margin-top:7px;
+}
+.page-heading{
+  margin-bottom:25px;
+}
+.page-heading h1{
+  font-size:26px;
+  margin:0 0 9px;
+}
+.page-heading p{
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.7;
+}
+.empty{
+  padding:55px 20px;
+  text-align:center;
+  color:var(--muted);
+  line-height:1.8;
+}
+.empty-icon{
+  font-size:42px;
+}
+.empty h3{
+  color:var(--text);
+  margin:15px 0 10px;
+}
+.notice{
+  background:#f2f7f3;
+  padding:15px;
+  border-radius:10px;
+  color:#536d5d;
+  font-size:13px;
+  line-height:1.8;
+  margin-bottom:20px;
+}
+.table-wrap{
+  overflow:auto;
+}
+table{
+  border-collapse:collapse;
+  width:100%;
+  white-space:nowrap;
+  font-size:13px;
+}
+th{
+  background:#f5f8f6;
+  color:#64766b;
+  text-align:left;
+  padding:14px;
+  border-bottom:1px solid var(--line);
+}
+td{
+  padding:15px 14px;
+  border-bottom:1px solid #edf1ee;
+}
+.toolbar{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+.toolbar input,.toolbar select{
+  border:1px solid var(--line);
+  background:white;
+  padding:11px 13px;
+  border-radius:8px;
+}
+.toolbar input{
+  flex:1;
+  min-width:130px;
+}
+.footer{
+  color:var(--muted);
+  font-size:11px;
+  text-align:center;
+  padding:20px 0;
+}
+.toast{
+  position:fixed;
+  bottom:25px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#173e2b;
+  color:white;
+  padding:14px 20px;
+  border-radius:10px;
+  z-index:100;
+  font-size:13px;
+  max-width:90%;
+}
+.overlay{
+  display:none;
+}
+@media(max-width:1100px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .two-columns{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .sidebar{
+    transform:translateX(-100%);
+    transition:transform .2s;
+  }
+  .sidebar.open{
+    transform:translateX(0);
+  }
+  .overlay.open{
+    display:block;
+    position:fixed;
+    inset:0;
+    background:#0005;
+    z-index:45;
+  }
+  .workspace{margin-left:0}
+  .mobile-menu{display:block}
+  .topbar{padding:0 14px;height:65px}
+  .topbar-title{font-size:15px}
+  .topbar-right{gap:5px}
+  .topbar-right .outline{
+    font-size:11px;
+    padding:9px;
+  }
+  .content{padding:15px}
+  .welcome{padding:22px}
+  .welcome h1{font-size:23px}
+  .stats{gap:10px}
+  .stat{padding:16px}
+  .stat-value{font-size:22px}
+  .panel{padding:16px}
+  .quick-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+
+<body>
+
+<!-- 관리자 로그인 -->
+
+<section id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">뽑마켓</div>
+    <div class="brand-en">BBOP MARKET</div>
+    <h2>통합 관리자 센터</h2>
+    <p>
+      뽑마켓 운영 관리 시스템<br>
+      승인된 관리자만 접근할 수 있습니다.
+    </p>
+
+    <button id="googleLogin" class="google" disabled>
+      <span>G</span> Google 관리자 로그인
+    </button>
+
+    <p id="loginMessage">인증 시스템 확인 중...</p>
+    <p id="loginError" class="error"></p>
+
+    <a href="./index.html" style="font-size:13px;color:#078747">
+      ← 뽑마켓 홈페이지
+    </a>
+  </div>
+</section>
+
+<!-- 관리자 메인 -->
+
+<div id="adminApp" class="hidden">
+
+  <div id="overlay" class="overlay"></div>
+
+  <aside id="sidebar" class="sidebar">
+
+    <div class="sidebar-logo">
+      <strong>뽑마켓</strong>
+      <small>BBOP MARKET ADMIN</small>
+    </div>
+
+    <div class="admin-profile">
+      <div class="avatar">♙</div>
+      <div>
+        <div id="adminName" class="profile-name">관리자</div>
+        <div id="adminRole" class="profile-role"></div>
+      </div>
+    </div>
+
+    <nav id="menu" class="menu"></nav>
+
+    <div class="sidebar-footer">
+      BBOP MARKET ADMIN V1.0<br>
+      통합 운영 관리 시스템
+    </div>
+
+  </aside>
+
+  <div class="workspace">
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobileMenu" class="mobile-menu">☰</button>
+        <div id="topbarTitle" class="topbar-title">대시보드</div>
+      </div>
+
+      <div class="topbar-right">
+        <a href="./index.html" target="_blank"
+          rel="noopener noreferrer" class="outline">
+          홈페이지 ↗
+        </a>
+        <button id="logoutButton" class="outline">로그아웃</button>
+      </div>
+    </header>
+
+    <main id="content" class="content"></main>
+
+    <footer class="footer">
+      BBOP MARKET © 통합 관리자 V1.0
+    </footer>
+
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+/* Firebase */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC0qov5amODKt1Rb9NEQIhiOuYM8lhxdnw",
+  authDomain: "bbop-market.firebaseapp.com",
+  projectId: "bbop-market",
+  storageBucket: "bbop-market.firebasestorage.app",
+  messagingSenderId: "79801559488",
+  appId: "1:79801559488:web:2e9d2c3b70123f950d0025",
+  measurementId: "G-W1SN3BCX9S"
+};
+
+const API = "https://bbop-market-api.jkm4088.workers.dev";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+provider.setCustomParameters({
+  prompt:"select_account"
+});
+
+const $ = id => document.getElementById(id);
+
+const state = {
+  admin:null,
+  page:"dashboard",
+  health:null,
+  healthError:"",
+  categories:[],
+  session:0,
+  pageRequest:0
+};
+
+const menus = [
+  {
+    group:"운영 현황",
+    items:[
+      {id:"dashboard",icon:"▦",name:"대시보드"},
+      {id:"analytics",icon:"▥",name:"통계 분석"}
+    ]
+  },
+  {
+    group:"회원 관리",
+    items:[
+      {id:"members",icon:"♙",name:"전체 회원 관리"},
+      {id:"verification",icon:"✓",name:"사업자 인증"},
+      {id:"vendors",icon:"🏪",name:"도매업체 입점"}
+    ]
+  },
+  {
+    group:"상품 및 거래",
+    items:[
+      {id:"listings",icon:"📦",name:"중고거래 관리"},
+      {id:"wholesale",icon:"🛒",name:"도매 상품 관리"},
+      {id:"orders",icon:"▤",name:"주문 관리"},
+      {id:"inventory",icon:"▣",name:"재고 관리"},
+      {id:"categories",icon:"☷",name:"카테고리 관리"},
+      {id:"prices",icon:"₩",name:"시세 관리"}
+    ]
+  },
+  {
+    group:"광고 및 커뮤니티",
+    items:[
+      {id:"ads",icon:"📢",name:"광고 관리"},
+      {id:"community",icon:"💬",name:"커뮤니티 관리"},
+      {id:"reports",icon:"⚑",name:"신고 관리"},
+      {id:"notices",icon:"🔔",name:"공지사항 관리"}
+    ]
+  },
+  {
+    group:"시스템 설정",
+    items:[
+      {id:"fees",icon:"₩",name:"수수료 설정"},
+      {id:"admins",icon:"🔐",name:"관리자 관리"},
+      {id:"system",icon:"⚙",name:"서버 상태"}
+    ]
+  }
+];
+
+const pageInfo = {
+  analytics:{
+    desc:"방문자, 가입자, 거래량 및 인기 상품을 분석합니다.",
+    features:["일별 방문자","신규 가입자","인기 검색어","상품 조회수","광고 클릭률"]
+  },
+  members:{
+    desc:"일반회원, 사업자 및 도매업체 회원을 관리합니다.",
+    features:["회원 검색","회원 상세 조회","회원 권한 변경","이용 정지","정지 해제"]
+  },
+  verification:{
+    desc:"사업자등록증을 확인하고 사업자 권한을 승인합니다.",
+    features:["인증 신청 목록","사업자등록증 확인","승인","반려","인증 취소"]
+  },
+  vendors:{
+    desc:"입점 도매업체와 업체별 판매 정보를 관리합니다.",
+    features:["입점 신청","업체 승인","업체 프로필","입점 상태","업체별 상품"]
+  },
+  listings:{
+    desc:"일반 및 사업자 중고거래 상품을 관리합니다.",
+    features:["상품 검색","상품 상세","상품 숨김","상품 삭제","판매 상태"]
+  },
+  wholesale:{
+    desc:"도매업체가 등록한 상품을 관리합니다.",
+    features:["업체별 상품","상품 승인","도매 가격","판매 단위","상품 상태"]
+  },
+  orders:{
+    desc:"도매 주문 및 배송 현황을 관리합니다.",
+    features:["신규 주문","주문 확인","배송 준비","배송 완료","주문 취소"]
+  },
+  inventory:{
+    desc:"도매업체별 상품 재고를 관리합니다.",
+    features:["전체 재고","품절 상품","재고 부족","입출고 기록","재고 수정"]
+  },
+  prices:{
+    desc:"중고 뽑기 기계와 상품의 거래 시세를 관리합니다.",
+    features:["모델별 시세","거래 가격 기록","평균 가격","최저 가격","최고 가격"]
+  },
+  ads:{
+    desc:"홈페이지 및 도매업체 광고를 관리합니다.",
+    features:["메인 배너","도매업체 상단 광고","광고 이미지","광고 기간","노출 순서","클릭 통계"]
+  },
+  community:{
+    desc:"커뮤니티 게시글 및 댓글을 관리합니다.",
+    features:["게시글 관리","댓글 관리","게시글 숨김","인기 게시글"]
+  },
+  reports:{
+    desc:"신고 접수 및 이용자 보호 업무를 관리합니다.",
+    features:["신규 신고","신고 상세","처리 기록","상품 차단","회원 제재"]
+  },
+  notices:{
+    desc:"서비스 공지사항 및 팝업을 관리합니다.",
+    features:["공지 등록","공지 수정","팝업 설정","노출 기간"]
+  },
+  fees:{
+    desc:"입점비, 광고비 및 거래 수수료 정책을 관리합니다.",
+    features:["입점 수수료","광고 상품","거래 수수료","무료 이용 정책"]
+  },
+  admins:{
+    desc:"관리자 계정 및 운영 권한을 관리합니다.",
+    features:["관리자 목록","권한 설정","관리자 추가","관리자 활동 기록"]
+  }
+};
+
+function esc(value){
+  return String(value ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+let toastTimer;
+
+function toast(message){
+  $("toast").textContent = message;
+  $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{
+    $("toast").classList.add("hidden");
+  },3000);
+}
+
+async function api(path,options={}){
+  const headers = {
+    ...(options.headers || {})
+  };
+
+  if(auth.currentUser){
+    headers.Authorization =
+      "Bearer " + await auth.currentUser.getIdToken();
+  }
+
+  if(options.body){
+    headers["Content-Type"]="application/json";
+  }
+
+  const response = await fetch(API+path,{
+    ...options,
+    headers,
+    cache:"no-store"
+  });
+
+  let data;
+
+  try{
+    data=await response.json();
+  }catch{
+    throw new Error("서버 응답을 확인할 수 없습니다.");
+  }
+
+  if(!response.ok || data.ok===false){
+    throw new Error(data.message || "서버 요청 실패");
+  }
+
+  return data;
+}
+
+/* 관리자 인증 */
+
+function hideAdmin(){
+  state.admin=null;
+  state.health=null;
+  state.healthError="";
+  state.categories=[];
+  state.pageRequest++;
+  $("content").innerHTML="";
+  $("adminApp").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+}
+
+onAuthStateChanged(auth,async user=>{
+
+  const session=++state.session;
+
+  hideAdmin();
+
+  $("googleLogin").disabled=true;
+  $("loginError").textContent="";
+
+  if(!user){
+    $("googleLogin").disabled=false;
+    $("loginMessage").textContent="관리자 계정으로 로그인하세요.";
+    return;
+  }
+
+  $("loginMessage").textContent="관리자 권한 확인 중...";
+
+  try{
+
+    const data=await api("/api/me");
+
+    if(session!==state.session) return;
+
+    const member=data.user;
+
+    if(
+      !member ||
+      !["admin","superadmin"].includes(member.role) ||
+      member.status!=="active"
+    ){
+      await signOut(auth);
+
+      $("loginError").textContent=
+        "관리자 권한이 없는 계정입니다.";
+
+      return;
+    }
+
+    state.admin=member;
+
+    $("adminName").textContent=
+      member.nickname || "관리자";
+
+    $("adminRole").textContent=
+      member.role==="superadmin"
+        ? "SUPER ADMIN · 최고관리자"
+        : "ADMIN · 관리자";
+
+    $("loginScreen").classList.add("hidden");
+    $("adminApp").classList.remove("hidden");
+
+    renderMenu();
+    await showPage("dashboard");
+
+  }catch(e){
+
+    if(session!==state.session) return;
+
+    hideAdmin();
+
+    try{
+      await signOut(auth);
+    }catch{}
+
+    $("loginError").textContent=
+      "관리자 인증 실패: "+e.message;
+
+    $("googleLogin").disabled=false;
+  }
+
+});
+
+$("googleLogin").onclick=async()=>{
+
+  $("googleLogin").disabled=true;
+  $("loginError").textContent="";
+
+  try{
+    await signInWithPopup(auth,provider);
+  }catch(e){
+    $("loginError").textContent=e.message;
+    $("googleLogin").disabled=false;
+  }
+
+};
+
+$("logoutButton").onclick=async()=>{
+
+  state.session++;
+  hideAdmin();
+
+  try{
+    await signOut(auth);
+    toast("로그아웃되었습니다.");
+  }catch(e){
+    $("loginError").textContent=e.message;
+    $("googleLogin").disabled=false;
+  }
+
+};
+
+/* 모바일 메뉴 */
+
+function closeSidebar(){
+  $("sidebar").classList.remove("open");
+  $("overlay").classList.remove("open");
+}
+
+$("mobileMenu").onclick=()=>{
+  $("sidebar").classList.toggle("open");
+  $("overlay").classList.toggle("open");
+};
+
+$("overlay").onclick=closeSidebar;
+
+/* 메뉴 */
+
+function getMenuName(id){
+
+  for(const group of menus){
+    const item=group.items.find(i=>i.id===id);
+    if(item) return item.name;
+  }
+
+  return "대시보드";
+}
+
+function renderMenu(){
+
+  $("menu").innerHTML=menus.map(group=>`
+    <div class="menu-label">${esc(group.group)}</div>
+    ${group.items.map(item=>`
+      <button
+        data-page="${item.id}"
+        class="${state.page===item.id?"active":""}">
+        <span class="menu-icon">${item.icon}</span>
+        ${esc(item.name)}
+      </button>
+    `).join("")}
+  `).join("");
+
+  $("menu").querySelectorAll("[data-page]").forEach(button=>{
+    button.onclick=()=>showPage(button.dataset.page);
+  });
+
+}
+
+/* 공통 UI */
+
+function statusRow(label,value,ok=false){
+
+  return `
+    <div class="status-row">
+      <span>${esc(label)}</span>
+      <span class="badge ${ok?"ok":""}">
+        ${esc(value)}
+      </span>
+    </div>
+  `;
+}
+
+function statCard(label,value,note,green=false){
+
+  return `
+    <div class="stat">
+      <div class="stat-label">${esc(label)}</div>
+      <div class="stat-value ${green?"green":""}">
+        ${esc(value)}
+      </div>
+      <div class="stat-note">${esc(note)}</div>
+    </div>
+  `;
+}
+
+function heading(title,desc){
+
+  return `
+    <div class="page-heading">
+      <h1>${esc(title)}</h1>
+      <p>${esc(desc)}</p>
+    </div>
+  `;
+}
+
+function loading(){
+
+  $("content").innerHTML=`
+    <div class="panel empty">
+      <div class="empty-icon">⏳</div>
+      <h3>데이터를 불러오는 중입니다.</h3>
+    </div>
+  `;
+}
+
+function errorPanel(message){
+
+  return `
+    <div class="panel empty">
+      <div class="empty-icon">⚠️</div>
+      <h3>데이터 조회 실패</h3>
+      <p>${esc(message)}</p>
+      <button id="retryPage" class="outline">
+        다시 시도
+      </button>
+    </div>
+  `;
+}
+
+function bindRetry(){
+  if($("retryPage")){
+    $("retryPage").onclick=()=>showPage(state.page);
+  }
+}
+
+/* 페이지 이동 */
+
+async function showPage(id){
+
+  if(!state.admin) return;
+
+  const request=++state.pageRequest;
+
+  state.page=id;
+
+  $("topbarTitle").textContent=getMenuName(id);
+
+  renderMenu();
+  closeSidebar();
+
+  window.scrollTo(0,0);
+
+  if(id==="dashboard" || id==="system"){
+
+    loading();
+
+    try{
+
+      const health=await api("/health");
+
+      if(request!==state.pageRequest || !state.admin) return;
+
+      state.health=health;
+      state.healthError="";
+
+    }catch(e){
+
+      if(request!==state.pageRequest || !state.admin) return;
+
+      state.health=null;
+      state.healthError=e.message;
+
+    }
+
+    if(id==="dashboard") renderDashboard();
+    else renderSystem();
+
+    return;
+  }
+
+  if(id==="categories"){
+    renderCategoryPage();
+    return;
+  }
+
+  renderPendingPage(id);
+}
+
+/* 대시보드 */
+
+function renderDashboard(){
+
+  const h=state.health || {};
+
+  $("content").innerHTML=`
+
+    <section class="welcome">
+      <div style="font-size:11px;letter-spacing:2px">
+        BBOP MARKET CONTROL CENTER
+      </div>
+      <h1>${esc(state.admin.nickname || "관리자")}님, 환영합니다.</h1>
+      <p>
+        뽑마켓 통합 운영 관리 센터입니다.<br>
+        회원부터 도매업체, 광고, 상품까지 한곳에서 관리하세요.
+      </p>
+    </section>
+
+    <section class="stats">
+
+      ${statCard(
+        "API 서버",
+        h.status || "확인 실패",
+        "Cloudflare Workers",
+        h.status==="READY"
+      )}
+
+      ${statCard(
+        "데이터베이스",
+        h.database || "확인 실패",
+        "Cloudflare D1",
+        h.database==="READY"
+      )}
+
+      ${statCard(
+        "등록 카테고리",
+        h.categories ?? "—",
+        "서버 상태 응답 기준",
+        true
+      )}
+
+      ${statCard(
+        "관리자 권한",
+        state.admin.role==="superadmin"?"최고관리자":"관리자",
+        "회원 서버 인증 확인",
+        true
+      )}
+
+    </section>
+
+    <section class="stats">
+
+      ${statCard("전체 회원","—","관리자 API 연결 예정")}
+      ${statCard("전체 등록 상품","—","관리자 API 연결 예정")}
+      ${statCard("사업자 인증 대기","—","인증 시스템 개발 예정")}
+      ${statCard("입점 도매업체","—","관리자 API 연결 예정")}
+
+    </section>
+
+    <div class="two-columns">
+
+      <section class="panel">
+
+        <div class="panel-head">
+          <h2>시스템 연결 상태</h2>
+          <button id="refreshDashboard" class="outline">
+            새로고침
+          </button>
+        </div>
+
+        ${state.healthError?`
+          <div class="notice">
+            ${esc(state.healthError)}
+          </div>
+        `:""}
+
+        ${statusRow(
+          "Cloudflare API",
+          h.status || "확인 실패",
+          h.status==="READY"
+        )}
+
+        ${statusRow(
+          "D1 데이터베이스",
+          h.database || "확인 실패",
+          h.database==="READY"
+        )}
+
+        ${statusRow("관리자 로그인","인증 완료",true)}
+
+        ${statusRow(
+          "Firebase 인증 설정",
+          h.authenticationConfigured?"설정 완료":"미확인",
+          h.authenticationConfigured===true
+        )}
+
+        ${statusRow(
+          "사진 업로드",
+          h.mediaUpload?"활성":"미활성",
+          h.mediaUpload===true
+        )}
+
+        ${statusRow(
+          "사업자 인증",
+          h.businessVerification?"활성":"미활성",
+          h.businessVerification===true
+        )}
+
+        ${statusRow(
+          "도매 주문",
+          h.wholesaleOrder?"활성":"미활성",
+          h.wholesaleOrder===true
+        )}
+
+        ${statusRow(
+          "결제 시스템",
+          h.payment?"활성":"미활성",
+          h.payment===true
+        )}
+
+      </section>
+
+      <section class="panel">
+
+        <div class="panel-head">
+          <h2>빠른 관리 메뉴</h2>
+          <small>운영 관리</small>
+        </div>
+
+        <div class="quick-grid">
+
+          ${[
+            ["members","♙","회원 관리"],
+            ["verification","✓","사업자 인증"],
+            ["vendors","🏪","도매업체"],
+            ["listings","📦","상품 관리"],
+            ["ads","📢","광고 관리"],
+            ["reports","⚑","신고 관리"],
+            ["orders","🛒","주문 관리"],
+            ["categories","☷","카테고리"],
+            ["system","⚙","서버 상태"]
+          ].map(item=>`
+            <button class="quick" data-quick="${item[0]}">
+              <span>${item[1]}</span>
+              <strong>${item[2]}</strong>
+              <small>
+                ${["categories","system"].includes(item[0])
+                  ?"조회 가능":"연결 예정"}
+              </small>
+            </button>
+          `).join("")}
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>개발 및 운영 준비 현황</h2>
+        <small>V1.0</small>
+      </div>
+
+      ${statusRow("홈페이지 배포","완료",true)}
+      ${statusRow("회원 로그인","완료",true)}
+      ${statusRow("관리자 계정 인증","완료",true)}
+      ${statusRow("관리자 페이지","V1.0",true)}
+      ${statusRow("관리자 전용 API","검증 및 연결 예정")}
+      ${statusRow("사업자 승인 시스템","개발 예정")}
+      ${statusRow("상품 이미지 저장","개발 예정")}
+      ${statusRow("실시간 채팅","개발 예정")}
+      ${statusRow("광고 운영 시스템","개발 예정")}
+      ${statusRow("주문 및 재고 관리","개발 예정")}
+      ${statusRow("정식 서비스 출시","준비 중")}
+
+    </section>
+
+  `;
+
+  $("refreshDashboard").onclick=()=>showPage("dashboard");
+
+  document.querySelectorAll("[data-quick]").forEach(button=>{
+    button.onclick=()=>showPage(button.dataset.quick);
+  });
+
+}
+
+/* 카테고리 조회 */
+
+function renderCategoryPage(){
+
+  $("content").innerHTML=`
+
+    ${heading(
+      "카테고리 관리",
+      "현재 데이터베이스에 등록된 거래 카테고리를 확인합니다."
+    )}
+
+    <section class="panel">
+
+      <div class="toolbar">
+
+        <select id="categoryMarket">
+          <option value="personal">일반 중고거래</option>
+          <option value="business">사업자 마켓</option>
+        </select>
+
+        <input id="categorySearch" placeholder="카테고리 검색">
+
+        <button id="categoryRefresh" class="primary">
+          조회
+        </button>
+
+      </div>
+
+      <div class="notice">
+        현재 카테고리 조회만 가능합니다.
+        추가, 수정, 삭제는 관리자 API 연결 후 활성화됩니다.
+      </div>
+
+      <div id="categoryResult"></div>
+
+    </section>
+
+  `;
+
+  $("categoryRefresh").onclick=loadCategories;
+  $("categoryMarket").onchange=loadCategories;
+  $("categorySearch").oninput=renderCategoryTable;
+
+  loadCategories();
+
+}
+
+async function loadCategories(){
+
+  if(!$("categoryResult") || !state.admin) return;
+
+  const request=++state.pageRequest;
+
+  const market=$("categoryMarket").value;
+
+  state.categories=[];
+
+  $("categoryResult").textContent="조회 중...";
+
+  try{
+
+    const data=await api(
+      "/api/categories?market="+encodeURIComponent(market)
+    );
+
+    if(
+      request!==state.pageRequest ||
+      state.page!=="categories" ||
+      !state.admin
+    ) return;
+
+    state.categories=Array.isArray(data.items)
+      ?data.items:[];
+
+    renderCategoryTable();
+
+  }catch(e){
+
+    if(
+      request!==state.pageRequest ||
+      !$("categoryResult")
+    ) return;
+
+    $("categoryResult").innerHTML=`
+      <div class="empty">
+        ${esc(e.message)}
+      </div>
+    `;
+
+  }
+
+}
+
+function renderCategoryTable(){
+
+  if(!$("categoryResult")) return;
+
+  const keyword=$("categorySearch").value.trim().toLowerCase();
+
+  const items=state.categories.filter(item=>
+    String(item.name || "").toLowerCase().includes(keyword)
+  );
+
+  $("categoryResult").innerHTML=`
+
+    <p style="font-size:13px;color:#7b8981">
+      조회 결과 ${items.length}개
+    </p>
+
+    <div class="table-wrap">
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>카테고리명</th>
+            <th>마켓</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          ${items.length?items.map(item=>`
+            <tr>
+              <td>${esc(item.id)}</td>
+              <td><strong>${esc(item.name)}</strong></td>
+              <td>${esc(item.market || $("categoryMarket").value)}</td>
+              <td><span class="badge">조회 전용</span></td>
+            </tr>
+          `).join(""):`
+            <tr>
+              <td colspan="4">등록된 카테고리가 없습니다.</td>
+            </tr>
+          `}
+
+        </tbody>
+      </table>
+
+    </div>
+
+  `;
+
+}
+
+/* 미연결 관리자 기능 */
+
+function renderPendingPage(id){
+
+  const info=pageInfo[id];
+
+  if(!info){
+    $("content").innerHTML=errorPanel("지원하지 않는 메뉴입니다.");
+    bindRetry();
+    return;
+  }
+
+  $("content").innerHTML=`
+
+    ${heading(getMenuName(id),info.desc)}
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>${esc(getMenuName(id))}</h2>
+        <span class="badge">API 연결 예정</span>
+      </div>
+
+      <div class="empty">
+        <div class="empty-icon">⚙️</div>
+        <h3>관리 기능을 준비하고 있습니다.</h3>
+        <p>
+          관리자 전용 서버 API 연결 후<br>
+          실제 데이터 조회 및 관리가 가능합니다.
+        </p>
+      </div>
+
+    </section>
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>구현 예정 기능</h2>
+      </div>
+
+      ${info.features.map(feature=>
+        statusRow(feature,"연결 예정")
+      ).join("")}
+
+    </section>
+
+  `;
+
+}
+
+/* 서버 상태 */
+
+function renderSystem(){
+
+  const h=state.health || {};
+
+  $("content").innerHTML=`
+
+    ${heading(
+      "서버 상태",
+      "뽑마켓 API 및 데이터베이스의 연결 상태를 확인합니다."
+    )}
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>Cloudflare API</h2>
+        <button id="refreshSystem" class="primary">
+          상태 새로고침
+        </button>
+      </div>
+
+      ${state.healthError?`
+        <div class="notice">${esc(state.healthError)}</div>
+      `:""}
+
+      ${statusRow("서버 버전",h.server || "확인 실패")}
+      ${statusRow("서버 상태",h.status || "확인 실패",h.status==="READY")}
+      ${statusRow("데이터베이스",h.database || "확인 실패",h.database==="READY")}
+      ${statusRow("DB 버전",h.dbVersion || "—")}
+      ${statusRow("Firebase 프로젝트",h.firebaseProject || "—")}
+      ${statusRow("카테고리 수",h.categories ?? "—")}
+      ${statusRow("마지막 응답",h.time?new Date(h.time).toLocaleString("ko-KR"):"—")}
+
+    </section>
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>서버 응답 데이터</h2>
+      </div>
+
+      <pre style="
+        white-space:pre-wrap;
+        overflow-wrap:anywhere;
+        background:#102d22;
+        color:#b2efc8;
+        padding:20px;
+        border-radius:10px;
+        font-size:12px;
+        line-height:1.8;
+      ">${esc(JSON.stringify(state.health,null,2))}</pre>
+
+    </section>
+
+    <section class="panel">
+
+      <div class="panel-head">
+        <h2>외부 관리 도구</h2>
+      </div>
+
+      <div class="toolbar">
+
+        <a class="outline"
+          href="https://dash.cloudflare.com/"
+          target="_blank" rel="noopener noreferrer">
+          Cloudflare ↗
+        </a>
+
+        <a class="outline"
+          href="https://console.firebase.google.com/project/bbop-market/overview"
+          target="_blank" rel="noopener noreferrer">
+          Firebase ↗
+        </a>
+
+        <a class="outline"
+          href="https://github.com/jkm4077-tech/bbop-market"
+          target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+
+        <a class="outline"
+          href="https://analytics.google.com/"
+          target="_blank" rel="noopener noreferrer">
+          Analytics ↗
+        </a>
+
+      </div>
+
+    </section>
+
+  `;
+
+  $("refreshSystem").onclick=()=>showPage("system");
+
+}
+
+</script>
+</body>
+</html>
