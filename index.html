@@ -1,446 +1,1683 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>뽑마켓 BBOP MARKET</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#078747">
+<meta name="description" content="뽑기의 모든 거래, 한곳에서. 뽑마켓">
+<title>뽑마켓 | BBOP MARKET</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f7f6;color:#202923;font-family:Arial,sans-serif}
-header{background:white;padding:18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;border-bottom:1px solid #ddd}
-.logo{font-size:25px;font-weight:900;color:#159447;cursor:pointer}
-small{color:#777}
-main{max-width:1000px;margin:auto;padding:16px 16px 100px}
-button,input,select,textarea{font:inherit}
-button{border:0;border-radius:10px;padding:12px;cursor:pointer;background:#eaf3ed;color:#176735}
-button.primary{background:#159447;color:white;font-weight:bold}
-input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;background:white;margin:6px 0}
-textarea{min-height:100px}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tabs button{flex:1}
-.banner{background:#12863e;color:white;padding:28px;border-radius:20px;margin-bottom:18px}
-.banner h2{margin:0 0 10px}
-.categories{display:flex;gap:8px;overflow:auto;padding:8px 0}
-.categories button{white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.item,.panel{background:white;border:1px solid #e5e9e6;border-radius:14px;padding:16px;margin-bottom:12px;overflow:hidden}
-.item{cursor:pointer}
-.photo{aspect-ratio:1;background:#eef4ef;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#799581;overflow:hidden}
-.photo img{width:100%;height:100%;object-fit:cover}
-.price{font-size:20px;font-weight:800;margin:10px 0}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;justify-content:center;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;max-width:180px;background:white;color:#333;font-size:13px}
-nav span{display:block;font-size:23px;margin-bottom:5px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.message{padding:12px;background:#eef4ef;border-radius:12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.mine{background:#d2f0da;margin-left:20%}
-#notice{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#25382c;color:white;padding:14px;border-radius:12px;z-index:50;max-width:90%;display:none}
-label{display:block;margin-top:12px;font-weight:bold}
-@media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+:root {
+  --green:#078747;
+  --darkgreen:#056638;
+  --lightgreen:#eaf8ef;
+  --bg:#f5f7f6;
+  --white:#fff;
+  --text:#18231e;
+  --muted:#758078;
+  --line:#e4e9e6;
+  --shadow:0 4px 18px rgba(0,0,0,.05);
+}
+
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,"Malgun Gothic",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding-bottom:85px;
+}
+button,input,select,textarea {font:inherit}
+button {cursor:pointer}
+button:disabled {opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible {
+  outline:3px solid #8dd9ae;
+}
+button {
+  border:0;
+  background:none;
+  color:inherit;
+}
+a {color:inherit;text-decoration:none}
+.hidden {display:none!important}
+.wrap {max-width:1180px;margin:auto;padding:0 20px}
+header {
+  background:white;
+  border-bottom:1px solid var(--line);
+  position:sticky;
+  top:0;
+  z-index:30;
+}
+.header-inner {
+  height:76px;
+  display:flex;
+  align-items:center;
+  gap:24px;
+}
+.logo {
+  color:var(--green);
+  font-size:30px;
+  font-weight:900;
+  letter-spacing:-2px;
+  padding:0;
+  text-align:left;
+  white-space:nowrap;
+}
+.logo small {
+  display:block;
+  font-size:10px;
+  letter-spacing:2px;
+  margin-top:2px;
+}
+.search {
+  display:flex;
+  flex:1;
+  background:#f3f5f4;
+  border-radius:12px;
+  padding:5px;
+}
+.search input {
+  border:0;
+  background:transparent;
+  width:100%;
+  padding:12px;
+  outline:none;
+  min-width:0;
+}
+.search button {
+  padding:0 15px;
+  font-size:20px;
+}
+.header-actions {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.primary {
+  background:var(--green);
+  color:white;
+  border-radius:10px;
+  padding:13px 18px;
+  font-weight:bold;
+}
+.outline {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px 16px;
+}
+.market-tabs {
+  display:flex;
+  gap:6px;
+  padding-top:12px;
+}
+.market-tabs button {
+  flex:1;
+  padding:15px 8px;
+  font-size:15px;
+  font-weight:bold;
+  border-bottom:3px solid transparent;
+  color:var(--muted);
+}
+.market-tabs button.active {
+  color:var(--green);
+  border-color:var(--green);
+}
+.hero {
+  background:linear-gradient(120deg,#056638,#10a15b);
+  color:white;
+  padding:35px;
+  border-radius:20px;
+  margin:22px 0;
+  position:relative;
+  overflow:hidden;
+}
+.hero:after {
+  content:"";
+  position:absolute;
+  right:-65px;
+  top:-100px;
+  width:330px;
+  height:330px;
+  border:45px solid rgba(255,255,255,.09);
+  border-radius:50%;
+  pointer-events:none;
+}
+.hero small {
+  font-size:12px;
+  letter-spacing:2px;
+}
+.hero h1 {
+  font-size:32px;
+  margin:15px 0 10px;
+  letter-spacing:-1.5px;
+}
+.hero p {
+  margin:0;
+  font-size:14px;
+  line-height:1.7;
+  opacity:.9;
+}
+.hero .hero-button {
+  display:inline-block;
+  background:white;
+  color:var(--green);
+  padding:11px 18px;
+  border-radius:9px;
+  font-weight:bold;
+  margin-top:20px;
+}
+.panel {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:20px;
+  margin-bottom:20px;
+}
+.section-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:26px 0 15px;
+}
+.section-title h2 {
+  font-size:22px;
+  margin:0;
+  letter-spacing:-1px;
+}
+.section-title span {
+  font-size:13px;
+  color:var(--muted);
+}
+.categories {
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:12px;
+}
+.category {
+  text-align:center;
+  padding:5px 0;
+  font-size:13px;
+}
+.category-icon {
+  width:56px;
+  height:56px;
+  background:#f0f6f2;
+  border:2px solid transparent;
+  border-radius:17px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 9px;
+  font-size:27px;
+}
+.category.active {
+  color:var(--green);
+  font-weight:bold;
+}
+.category.active .category-icon {
+  border-color:var(--green);
+  background:var(--lightgreen);
+}
+.filters {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:16px;
+}
+.filters select,.filters input {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:11px;
+  min-width:0;
+}
+.filters input {flex:1;max-width:220px}
+.filters .count {
+  margin-left:auto;
+  font-size:13px;
+  color:var(--muted);
+}
+.products {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;
+}
+.product {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+.product-photo {
+  aspect-ratio:1/1;
+  background:#eef4ef;
+  display:grid;
+  place-items:center;
+  position:relative;
+}
+.placeholder {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  color:#81968a;
+  font-size:12px;
+}
+.placeholder strong {font-size:42px}
+.product-body {padding:15px}
+.product-title {
+  font-size:15px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+  margin-bottom:8px;
+}
+.price {
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:-.5px;
+}
+.meta {
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.7;
+  margin-top:7px;
+  overflow-wrap:anywhere;
+}
+.tag {
+  display:inline-block;
+  font-size:11px;
+  padding:5px 8px;
+  border-radius:5px;
+  background:var(--lightgreen);
+  color:var(--green);
+  font-weight:bold;
+}
+.favorite {
+  position:absolute;
+  right:10px;
+  bottom:10px;
+  background:white;
+  border-radius:50%;
+  width:38px;
+  height:38px;
+  font-size:24px;
+  box-shadow:var(--shadow);
+}
+.favorite.on {color:#e34859}
+.business-list {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px;
+}
+.business-list .product {
+  display:flex;
+  align-items:center;
+}
+.business-list .product-photo {
+  width:145px;
+  flex-shrink:0;
+}
+.business-list .product-body {flex:1}
+.empty {
+  text-align:center;
+  padding:65px 20px;
+  background:white;
+  border:1px dashed #d3dfd7;
+  border-radius:16px;
+  color:var(--muted);
+  line-height:1.8;
+}
+.empty .big {font-size:44px}
+.empty h3 {color:var(--text);margin:12px 0}
+.lock-panel {
+  text-align:center;
+  padding:55px 20px;
+}
+.lock-icon {
+  font-size:48px;
+  margin-bottom:15px;
+}
+.lock-panel h2 {font-size:24px}
+.lock-panel p {
+  color:var(--muted);
+  line-height:1.8;
+}
+.vendor-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px;
+}
+.vendor-card {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:20px;
+  text-align:left;
+}
+.vendor-logo {
+  width:55px;
+  height:55px;
+  border-radius:14px;
+  background:var(--lightgreen);
+  display:grid;
+  place-items:center;
+  font-size:28px;
+  margin-bottom:15px;
+}
+.ad-card {
+  background:#e6f4eb;
+  border-radius:15px;
+  padding:22px;
+  margin-bottom:12px;
+}
+.ad-card h3 {margin:12px 0}
+.ad-card p {font-size:14px;line-height:1.7}
+.bottom-nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  z-index:40;
+  background:white;
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-inner {
+  max-width:650px;
+  margin:auto;
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+}
+.nav-button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:12px 18px;
+  font-size:12px;
+  color:var(--muted);
+}
+.nav-button span {font-size:23px}
+.nav-button.active {color:var(--green);font-weight:bold}
+.sell-circle {
+  background:var(--green);
+  color:white;
+  width:43px;
+  height:43px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:29px!important;
+}
+.modal {
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.48);
+  z-index:100;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:15px;
+}
+.modal-content {
+  width:100%;
+  max-width:620px;
+  max-height:90vh;
+  overflow:auto;
+  background:white;
+  border-radius:20px;
+  padding:25px;
+}
+.modal-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+}
+.modal-head h2 {margin:0;font-size:22px}
+.close {font-size:28px}
+.field {margin-bottom:17px}
+.field label {
+  display:block;
+  font-size:14px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+.field input,.field select,.field textarea {
+  width:100%;
+  padding:13px;
+  border:1px solid #d9e1dc;
+  border-radius:9px;
+  background:white;
+}
+.field textarea {min-height:120px;resize:vertical}
+.field-row {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.notice {
+  background:#f2f7f3;
+  padding:15px;
+  border-radius:10px;
+  color:#536b5b;
+  font-size:13px;
+  line-height:1.8;
+  margin:15px 0;
+}
+.profile {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:20px 0;
+}
+.avatar {
+  width:65px;
+  height:65px;
+  background:var(--lightgreen);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:30px;
+}
+.menu-item {
+  display:flex;
+  width:100%;
+  justify-content:space-between;
+  padding:17px 0;
+  border-bottom:1px solid var(--line);
+  text-align:left;
+}
+.google-button {
+  display:block;
+  width:100%;
+  border:1px solid #dce1dd;
+  border-radius:10px;
+  padding:15px;
+  font-weight:bold;
+  background:white;
+}
+.google-g {
+  color:#4285f4;
+  font-size:23px;
+  margin-right:12px;
+}
+.toast {
+  position:fixed;
+  left:50%;
+  bottom:100px;
+  transform:translateX(-50%);
+  background:#172b20;
+  color:white;
+  border-radius:12px;
+  padding:14px 20px;
+  z-index:200;
+  max-width:90%;
+  text-align:center;
+  font-size:14px;
+}
+footer {
+  margin-top:35px;
+  padding:30px 0;
+  border-top:1px solid var(--line);
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.8;
+}
+.full {width:100%}
+@media(max-width:800px) {
+  .wrap {padding:0 14px}
+  .header-inner {height:auto;flex-wrap:wrap;gap:10px;padding-top:15px;padding-bottom:12px}
+  .logo {font-size:26px}
+  .header-actions {margin-left:auto}
+  .header-actions .primary {display:none}
+  .search {order:3;flex-basis:100%}
+  .hero {padding:25px 20px;margin:15px 0}
+  .hero h1 {font-size:25px}
+  .categories {grid-template-columns:repeat(4,1fr);gap:15px 5px}
+  .category-icon {width:50px;height:50px;font-size:24px}
+  .products {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .product-body {padding:12px}
+  .price {font-size:19px}
+  .section-title h2 {font-size:19px}
+  .panel {padding:15px}
+  .vendor-grid {grid-template-columns:repeat(2,1fr)}
+  .business-list .product-photo {width:110px}
+  .nav-button {padding:10px 12px}
+  .modal-content {padding:20px}
+  .market-tabs button {font-size:13px}
+  .filters .count {display:none}
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo" id="logo">뽑마켓</div>
-<div class="actions">
-<button id="bell">🔔</button>
-<button id="account">로그인</button>
-</div>
+  <div class="wrap">
+    <div class="header-inner">
+      <button class="logo" id="logoButton">
+        뽑마켓
+        <small>BBOP MARKET</small>
+      </button>
+
+      <form class="search" id="searchForm">
+        <input id="searchInput" placeholder="어떤 상품을 찾으세요?" maxlength="100">
+        <button type="submit" aria-label="검색">⌕</button>
+      </form>
+
+      <div class="header-actions">
+        <button id="loginButton" class="outline">로그인</button>
+        <button id="headerSell" class="primary">＋ 판매하기</button>
+      </div>
+    </div>
+
+    <nav class="market-tabs">
+      <button data-market="personal" class="active">일반 중고거래</button>
+      <button data-market="business">사업자 마켓</button>
+      <button data-market="wholesale">도매업체</button>
+    </nav>
+  </div>
 </header>
-<main id="app">불러오는 중...</main>
-<nav>
-<button data-page="home"><span>⌂</span>홈</button>
-<button data-page="search"><span>⌕</span>검색</button>
-<button data-page="sell"><span>＋</span>판매</button>
-<button data-page="chat"><span>💬</span>채팅</button>
-<button data-page="my"><span>♙</span>MY</button>
+
+<main class="wrap">
+
+  <section id="hero" class="hero">
+    <small>BBOP MARKET</small>
+    <h1>뽑기의 모든 거래,<br>한곳에서.</h1>
+    <p>인형부터 피규어, 중고 기계와 도매 상품까지.<br>뽑기 전문 거래 플랫폼, 뽑마켓.</p>
+    <button class="hero-button" id="heroSell">상품 판매하기 →</button>
+  </section>
+
+  <section id="lockedSection" class="panel lock-panel hidden">
+    <div class="lock-icon">🔒</div>
+    <h2>사업자 전용 마켓</h2>
+    <p>중고 뽑기 기계, 기계 부품, 매장 양도 및<br>
+    도매 상품은 인증된 사업자만 열람할 수 있습니다.</p>
+    <button class="primary" id="businessButton">사업자 인증 안내</button>
+  </section>
+
+  <section id="marketContent">
+
+    <section id="categoryPanel" class="panel">
+      <div id="categories" class="categories"></div>
+    </section>
+
+    <section id="wholesaleContent" class="hidden">
+      <div class="section-title">
+        <h2>추천 도매업체</h2>
+        <span>업체 광고</span>
+      </div>
+      <div id="advertisements"></div>
+
+      <div class="section-title">
+        <h2>입점 도매업체</h2>
+        <button id="allVendors" class="outline">전체 업체</button>
+      </div>
+      <div id="vendors" class="vendor-grid"></div>
+    </section>
+
+    <div class="section-title">
+      <h2 id="productHeading">최신 등록 상품</h2>
+      <span id="marketLabel">일반 중고거래</span>
+    </div>
+
+    <div class="filters">
+      <input id="regionFilter" placeholder="전체 지역" maxlength="100">
+      <select id="sortFilter">
+        <option value="latest">최신 등록순</option>
+        <option value="low_price">낮은 가격순</option>
+        <option value="high_price">높은 가격순</option>
+        <option value="popular">인기순</option>
+      </select>
+      <button id="filterButton" class="outline">적용</button>
+      <span id="productCount" class="count"></span>
+    </div>
+
+    <div id="products" class="products"></div>
+    <button id="moreButton" class="outline full hidden" style="margin-top:20px">상품 더 보기</button>
+
+  </section>
+
+  <footer>
+    <strong>뽑마켓 BBOP MARKET</strong><br>
+    뽑기의 모든 거래, 한곳에서.<br>
+    현재 개발 및 기능 테스트 중입니다.<br>
+    정식 서비스 출시 전 운영자 정보와 이용약관이 추가됩니다.
+  </footer>
+</main>
+
+<nav class="bottom-nav">
+  <div class="bottom-inner">
+    <button class="nav-button active" id="navHome"><span>⌂</span>홈</button>
+    <button class="nav-button" id="navSearch"><span>⌕</span>검색</button>
+    <button class="nav-button" id="navSell"><span class="sell-circle">＋</span>판매</button>
+    <button class="nav-button" id="navChat"><span>☏</span>채팅</button>
+    <button class="nav-button" id="navMy"><span>♙</span>MY</button>
+  </div>
 </nav>
-<div id="notice"></div>
+
+<div id="modal" class="modal hidden">
+  <section class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle"></h2>
+      <button class="close" id="closeModal" aria-label="닫기">×</button>
+    </div>
+    <div id="modalBody"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-const firebaseConfig={
-apiKey:"AIzaSyC0qov5amODKt1Rb9NEQIhiOuYM8lhxdnw",
-authDomain:"bbop-market.firebaseapp.com",
-projectId:"bbop-market",
-storageBucket:"bbop-market.firebasestorage.app",
-messagingSenderId:"79801559488",
-appId:"1:79801559488:web:2e9d2c3b70123f950d0025",
-measurementId:"G-W1SN3BCX9S"
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+/* Firebase 설정 */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC0qov5amODKt1Rb9NEQIhiOuYM8lhxdnw",
+  authDomain: "bbop-market.firebaseapp.com",
+  projectId: "bbop-market",
+  storageBucket: "bbop-market.firebasestorage.app",
+  messagingSenderId: "79801559488",
+  appId: "1:79801559488:web:2e9d2c3b70123f950d0025",
+  measurementId: "G-W1SN3BCX9S"
 };
 
-const auth=getAuth(initializeApp(firebaseConfig));
-const API="https://bbop-market-api.jkm4088.workers.dev";
-const app=document.querySelector("#app");
-let me=null,market="personal",timer=null,version=0;
-let urls=[];
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const won=n=>Number(n||0).toLocaleString("ko-KR")+"원";
-const business=()=>["business","vendor","admin","superadmin"].includes(me?.role);
-const roles={personal:"일반회원",business:"인증 사업자",vendor:"도매업체",admin:"관리자",superadmin:"최고관리자"};
+const API = "https://bbop-market-api.jkm4088.workers.dev";
 
-function toast(text){
-const n=$("#notice");
-n.textContent=text;n.style.display="block";
-clearTimeout(toast.t);
-toast.t=setTimeout(()=>n.style.display="none",3500);
-}
-async function request(path,method="GET",data){
-const headers={};
-if(auth.currentUser)headers.Authorization="Bearer "+await auth.currentUser.getIdToken();
-let body;
-if(data instanceof Blob){body=data;headers["Content-Type"]=data.type}
-else if(data!==undefined){headers["Content-Type"]="application/json";body=JSON.stringify(data)}
-const r=await fetch(API+path,{method,headers,body,cache:"no-store"});
-if(!r.ok){
-const e=await r.json().catch(()=>({}));
-throw Error(e.message||"서버 오류 "+r.status);
-}
-return r;
-}
-async function api(path,method="GET",data){
-return (await request(path,method,data)).json();
-}
-function run(fn){
-return async (...args)=>{
-try{await fn(...args)}catch(e){toast(e.message)}
-};
-}
-function screen(html){
-clearInterval(timer);timer=null;
-urls.forEach(URL.revokeObjectURL);urls=[];
-version++;
-app.innerHTML=html;
-return version;
-}
-function btn(id,fn){const el=$("#"+id);if(el)el.onclick=run(fn)}
-async function login(){
-await signInWithPopup(auth,new GoogleAuthProvider());
-}
-function needLogin(){
-if(!me){toast("먼저 로그인해 주세요.");return false}
-return true;
-}
-function locked(){
-screen(`<div class="panel"><h2>🔒 사업자 전용 마켓</h2>
-<p>사업자 인증 후 기계 가격과 도매상품을 확인할 수 있습니다.</p>
-<button class="primary" id="verify">사업자 인증하기</button></div>`);
-btn("verify",verification);
-}
-function tabs(){
-return `<div class="tabs">
-<button id="personal" class="${market==="personal"?"primary":""}">일반 중고거래</button>
-<button id="business" class="${market==="business"?"primary":""}">사업자 마켓</button>
-<button id="wholesale">도매시장</button></div>`;
-}
-function bindTabs(){
-btn("personal",()=>{market="personal";return home()});
-btn("business",()=>{market="business";return home()});
-btn("wholesale",wholesale);
-}
-async function home(q="",category=""){
-if(market==="business"&&!business()){locked();return}
-const v=screen(tabs()+`<div class="banner">
-<h2>뽑기의 모든 거래, 한곳에서.</h2>
-인형 · 피규어 · 굿즈 · 뽑기기계
-</div>
-<div class="categories" id="cats"></div>
-<div class="actions">
-<input id="keyword" placeholder="어떤 상품을 찾으세요?" value="${esc(q)}">
-<button id="find">검색</button>
-<select id="sort"><option value="latest">최신순</option><option value="low_price">낮은 가격순</option><option value="high_price">높은 가격순</option><option value="popular">인기순</option></select>
-</div>
-<h3>최근 등록 상품</h3><div id="items" class="grid"></div>`);
-bindTabs();
-const cats=await api("/api/categories?market="+market);
-if(v!==version)return;
-$("#cats").innerHTML=`<button data-cat="">전체</button>`+cats.items.map(c=>`<button data-cat="${c.id}">${esc(c.name)}</button>`).join("");
-$("#cats").querySelectorAll("button").forEach(b=>b.onclick=run(()=>home($("#keyword").value,b.dataset.cat)));
-async function load(){
-const p=new URLSearchParams({market,q:$("#keyword").value,sort:$("#sort").value});
-if(category)p.set("category",category);
-const r=await api("/api/listings?"+p);
-if(v!==version)return;
-renderItems(r.items,$("#items"));
-}
-btn("find",load);
-$("#sort").onchange=run(load);
-await load();
-}
-function renderItems(items,el){
-el.innerHTML=items.length?items.map(x=>`<article class="item" data-id="${x.id}">
-<div class="photo">뽑마켓</div>
-<h3>${esc(x.title)}</h3>
-<div class="price">${won(x.price)}</div>
-<small>${esc(x.region)} · ${esc(x.status)}</small>
-</article>`).join(""):"<p>등록된 상품이 없습니다.</p>";
-el.querySelectorAll("[data-id]").forEach(b=>b.onclick=run(()=>detail(b.dataset.id)));
-}
-async function picture(key,el,v){
-const r=await request("/api/media/"+encodeURIComponent(key));
-const blob=await r.blob();
-if(v!==version)return;
-const url=URL.createObjectURL(blob);
-urls.push(url);
-const img=document.createElement("img");
-img.src=url;img.alt="상품 사진";el.append(img);
-}
-async function detail(id){
-const v=screen("<p>상품을 불러오는 중...</p>");
-const {item:x}=await api("/api/listings/"+id);
-if(v!==version)return;
-app.innerHTML=`<button id="back">← 목록</button>
-<div class="panel"><div id="photos" class="grid"></div>
-<h2>${esc(x.title)}</h2>
-<div class="price">${won(x.price)}</div>
-<p>${esc(x.seller_name)} · ${esc(x.region)}</p>
-<p>상태: ${esc(x.condition)} / 거래: ${esc(x.trade_method)}</p>
-<p style="white-space:pre-wrap">${esc(x.description)}</p>
-<div class="actions"><button id="favorite">♡ 찜하기</button>
-<button class="primary" id="talk">채팅하기</button></div>
-${me?.uid===x.seller_uid?`<select id="status"><option value="active">판매중</option><option value="reserved">예약중</option><option value="sold">판매완료</option><option value="hidden">숨김</option></select><button id="saveStatus">상태 변경</button>`:""}
-</div>`;
-btn("back",home);
-btn("favorite",async()=>{if(!needLogin())return;await api("/api/favorites/"+id,"POST");toast("찜 등록 완료")});
-btn("talk",async()=>{if(!needLogin())return;const r=await api("/api/chat/rooms","POST",{listing_id:Number(id)});await room(r.item.id)});
-btn("saveStatus",async()=>{await api("/api/listings/"+id+"/status","PATCH",{status:$("#status").value});toast("변경 완료");await home()});
-for(const im of x.images||[]){
-const el=document.createElement("div");el.className="photo";$("#photos").append(el);
-picture(im.object_key,el,v).catch(()=>el.textContent="사진 조회 실패");
-}
-}
-async function upload(file,visibility){
-if(!file)throw Error("사진을 선택해 주세요.");
-let blob=file;
-if(file.size>500000||!["image/jpeg","image/png","image/webp"].includes(file.type)){
-const image=await createImageBitmap(file);
-const canvas=document.createElement("canvas");
-let scale=Math.min(1,1200/Math.max(image.width,image.height));
-for(let i=0;i<7;i++){
-canvas.width=Math.max(1,Math.round(image.width*scale));
-canvas.height=Math.max(1,Math.round(image.height*scale));
-const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(image,0,0,canvas.width,canvas.height);
-blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.85));
-if(blob&&blob.size<=500000)break;
-scale*=0.75;
-}
-image.close();
-}
-if(!blob||blob.size>500000)throw Error("사진 용량이 너무 큽니다.");
-return (await api("/api/media?visibility="+visibility,"POST",blob)).object_key;
-}
-async function sell(){
-if(!needLogin())return;
-if(market==="business"&&!business())market="personal";
-const v=screen(`<div class="panel"><h2>상품 판매 등록</h2>
-<form id="sellForm">
-<label>마켓</label><select id="sellMarket"><option value="personal">일반 중고거래</option>${business()?'<option value="business">사업자 마켓</option>':""}</select>
-<label>카테고리</label><select name="category_id" id="sellCat" required></select>
-<label>상품 사진 (최대 10장)</label><input id="files" type="file" accept="image/*" multiple>
-<label>제목</label><input name="title" required maxlength="100">
-<label>가격 (원)</label><input name="price" type="number" min="0" required>
-<label>수량</label><input name="quantity" type="number" min="1" value="1" required>
-<label>상품 상태</label><select name="condition"><option>미개봉</option><option>새상품</option><option>중고</option></select>
-<label>거래 방식</label><select name="trade_method"><option>직거래</option><option>택배</option><option>직거래·택배</option></select>
-<label>지역</label><input name="region" placeholder="서울 강서구">
-<label>설명</label><textarea name="description" required></textarea>
-<div id="machine" hidden>
-<label>제조사</label><input name="manufacturer">
-<label>모델명</label><input name="model_name">
-<label>제조연도</label><input name="manufacture_year" type="number">
-<label>카드 단말기</label><select name="card_reader"><option value="false">미포함</option><option value="true">포함</option></select>
-</div><button class="primary" type="submit">판매 등록</button></form></div>`);
-$("#sellMarket").value=market;
-async function cats(){
-const m=$("#sellMarket").value;
-$("#machine").hidden=m!=="business";
-const r=await api("/api/categories?market="+m);
-if(v!==version)return;
-$("#sellCat").innerHTML=r.items.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
-}
-$("#sellMarket").onchange=run(cats);
-$("#sellForm").onsubmit=async e=>{
-e.preventDefault();
-const b=e.target.querySelector("button[type=submit]");b.disabled=true;
-try{
-const d=Object.fromEntries(new FormData(e.target));
-d.market=$("#sellMarket").value;
-d.card_reader=d.card_reader==="true";
-const files=[...$("#files").files];
-if(files.length>10)throw Error("사진은 최대 10장입니다.");
-const keys=[];
-for(const file of files)keys.push(await upload(file,d.market==="business"?"business":"public"));
-const r=await api("/api/listings","POST",d);
-try{
-if(keys.length)await api("/api/listings/"+r.id+"/images","POST",{keys});
-}catch(err){toast("상품 등록 완료, 사진 연결 실패: "+err.message);await detail(r.id);return}
-market=d.market;toast("상품 등록 완료");await detail(r.id);
-}catch(err){toast(err.message)}finally{b.disabled=false}
-};
-await cats();
-}
-async function verification(){
-if(!needLogin())return;
-if(business()){toast("이미 인증된 회원입니다.");return}
-const v=screen("<p>인증 정보 확인 중...</p>");
-const {item}=await api("/api/business/verification");
-if(v!==version)return;
-app.innerHTML=`<div class="panel"><h2>사업자 인증</h2>
-<p>현재 상태: ${esc(item?.status||"미신청")}</p>
-<p>${esc(item?.rejection_reason||"")}</p>
-${item?.status==="pending"?"심사 중입니다.":`<form id="verifyForm">
-<label>상호명</label><input name="business_name" required>
-<label>사업자등록번호</label><input name="business_number" required>
-<label>대표자명</label><input name="representative" required>
-<label>사업자등록증 사진</label><input id="document" type="file" accept="image/*" required>
-<p><small>증빙 사진은 비공개로 저장되며 심사 담당 관리자와 본인만 열람할 수 있습니다.</small></p>
-<button class="primary" type="submit">인증 신청</button></form>`}</div>`;
-if($("#verifyForm"))$("#verifyForm").onsubmit=async e=>{
-e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;
-try{
-const d=Object.fromEntries(new FormData(e.target));
-d.document_key=await upload($("#document").files[0],"private");
-await api("/api/business/verification","POST",d);
-toast("인증 신청 완료");await verification();
-}catch(err){toast(err.message)}finally{b.disabled=false}
-};
-}
-async function chats(){
-if(!needLogin())return;
-const v=screen("<h2>채팅</h2><div id='rooms'></div>");
-const r=await api("/api/chat/rooms");
-if(v!==version)return;
-$("#rooms").innerHTML=r.items.map(x=>`<div class="panel"><button data-room="${x.id}">${esc(x.title)}</button></div>`).join("")||"채팅이 없습니다.";
-$("#rooms").querySelectorAll("button").forEach(b=>b.onclick=run(()=>room(b.dataset.room)));
-}
-async function room(id){
-const v=screen(`<button id="backChat">← 채팅 목록</button><h2>1:1 채팅</h2><div id="messages"></div>
-<form id="send"><input id="message" required maxlength="2000" placeholder="메시지를 입력하세요"><button class="primary">전송</button></form>`);
-btn("backChat",chats);
-let loading=false;
-async function refresh(){
-if(loading)return;loading=true;
-try{
-const r=await api("/api/chat/rooms/"+id+"/messages");
-if(v!==version)return;
-$("#messages").innerHTML=r.items.map(x=>`<div class="message ${x.sender_uid===me?.uid?"mine":""}">${esc(x.message)}<br><small>${esc(x.created_at)}</small></div>`).join("");
-}finally{loading=false}
-}
-$("#send").onsubmit=async e=>{
-e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;
-try{await api("/api/chat/rooms/"+id+"/messages","POST",{message:$("#message").value});$("#message").value="";await refresh()}catch(err){toast(err.message)}finally{b.disabled=false}
-};
-await refresh();
-if(v===version)timer=setInterval(()=>refresh().catch(()=>{}),8000);
-}
-async function favorites(){
-const v=screen("<h2>관심 상품</h2><div class='grid' id='items'></div>");
-const r=await api("/api/favorites");
-if(v===version)renderItems(r.items,$("#items"));
-}
-async function notifications(){
-if(!needLogin())return;
-const v=screen("<h2>알림</h2><div id='alerts'></div><button id='read'>모두 읽음</button>");
-const r=await api("/api/notifications");
-if(v!==version)return;
-$("#alerts").innerHTML=r.items.map(x=>`<div class="panel">${x.read_at?"":"● "}${esc(x.title)}<p>${esc(x.body)}</p><small>${esc(x.created_at)}</small></div>`).join("")||"새 알림이 없습니다.";
-btn("read",async()=>{await api("/api/notifications/read","POST");await notifications()});
-}
-async function wholesale(vendor=""){
-if(!business()){locked();return}
-const v=screen(tabs()+`<h2>도매시장</h2><div id="ads"></div><div id="vendors" class="categories"></div><div id="products" class="grid"></div>`);
-bindTabs();
-const [a,b,c]=await Promise.all([
-api("/api/advertisements?position=wholesale_top"),
-api("/api/vendors"),
-api("/api/wholesale/products"+(vendor?"?vendor_id="+encodeURIComponent(vendor):""))
-]);
-if(v!==version)return;
-$("#ads").innerHTML=a.items.map(x=>`<div class="banner"><small style="color:white">광고</small><h2>${esc(x.title)}</h2>${esc(x.description)}<p><button data-vendor="${x.vendor_id}">업체 상품 보기</button></p></div>`).join("");
-$("#vendors").innerHTML='<button data-vendor="">전체 업체</button>'+b.items.map(x=>`<button data-vendor="${x.id}">${esc(x.name)}</button>`).join("");
-app.querySelectorAll("[data-vendor]").forEach(b=>b.onclick=run(()=>wholesale(b.dataset.vendor)));
-$("#products").innerHTML=c.items.map(x=>`<div class="panel">
-<h3>${esc(x.name)}</h3><small>${esc(x.vendor_name)}</small>
-<p>낱개 ${won(x.unit_price)}</p><div class="price">${won(x.unit_price*x.pack_size)}</div>
-<p>1${esc(x.pack_type)} ${x.pack_size}개 / 재고 ${x.stock}${esc(x.pack_type)}</p>
-<button data-order="${x.id}" ${x.stock<x.min_order?"disabled":""}>${x.stock<x.min_order?"품절":"주문하기"}</button></div>`).join("")||"등록된 도매상품이 없습니다.";
-app.querySelectorAll("[data-order]").forEach(b=>b.onclick=run(()=>order(c.items.find(x=>String(x.id)===b.dataset.order))));
-}
-function order(x){
-screen(`<div class="panel"><h2>${esc(x.name)} 주문</h2>
-<p>1${esc(x.pack_type)} 가격 ${won(x.unit_price*x.pack_size)}</p>
-<form id="orderForm">
-<label>주문 수량 (${esc(x.pack_type)})</label><input name="quantity" id="qty" type="number" min="${x.min_order}" max="${x.stock}" value="${x.min_order}" required>
-<label>받는 분</label><input name="receiver" required>
-<label>연락처</label><input name="receiver_phone" type="tel" required>
-<label>주소</label><input name="address" required>
-<label>상세 주소</label><input name="address_detail">
-<p id="total"></p><p>카드 결제 미지원. 주문 접수 후 업체와 결제 방법을 확인하세요.</p>
-<button class="primary" type="submit">주문 접수</button></form></div>`);
-function total(){$("#total").textContent="배송비 포함 예상 합계 "+won(Number($("#qty").value)*x.unit_price*x.pack_size+x.shipping_fee)}
-$("#qty").oninput=total;total();
-$("#orderForm").onsubmit=async e=>{
-e.preventDefault();
-if(!confirm("주문을 접수하시겠습니까?"))return;
-const b=e.target.querySelector("button");b.disabled=true;
-try{const d=Object.fromEntries(new FormData(e.target));d.product_id=x.id;
-const r=await api("/api/orders","POST",d);
-toast("주문 완료: "+won(r.total_amount));await orders();
-}catch(err){toast(err.message)}finally{b.disabled=false}
-};
-}
-async function orders(){
-const v=screen("<h2>도매 주문 내역</h2><div id='orders'></div>");
-const r=await api("/api/orders");
-if(v!==version)return;
-$("#orders").innerHTML=r.items.map(x=>`<div class="panel"><small>${esc(x.order_number)}</small><h3>${won(x.total_amount)}</h3><p>주문 상태: ${esc(x.order_status)}</p><p>결제 상태: ${esc(x.payment_status)}</p><p>${esc(x.delivery_company)} ${esc(x.tracking_number)}</p></div>`).join("")||"주문 내역이 없습니다.";
-}
-function vendorApply(){
-screen(`<div class="panel"><h2>도매업체 입점 신청</h2><form id="vendorForm"><label>업체명</label><input name="name" required><label>업체 소개</label><textarea name="description"></textarea><button class="primary">입점 신청</button></form></div>`);
-$("#vendorForm").onsubmit=async e=>{
-e.preventDefault();
-try{await api("/api/vendors/apply","POST",Object.fromEntries(new FormData(e.target)));toast("신청 요청 완료");await my()}catch(err){toast(err.message)}
-};
-}
-async function my(){
-if(!me){
-screen('<div class="panel"><h2>뽑마켓에 오신 것을 환영합니다.</h2><button class="primary" id="login">Google 로그인</button></div>');
-btn("login",login);return;
-}
-screen(`<div class="panel"><h2>${esc(me.nickname)}</h2><p>${esc(roles[me.role])}</p>
-<input id="nickname" value="${esc(me.nickname)}"><button id="rename">닉네임 변경</button></div>
-<div class="panel actions">
-<button id="fav">관심 상품</button><button id="chat">채팅</button><button id="alerts">알림</button>
-${!business()?'<button id="verify">사업자 인증</button>':'<button id="orders">도매 주문 내역</button>'}
-${me.role==="business"?'<button id="apply">도매업체 입점</button>':""}
-${me.role==="vendor"?'<button id="vendorPage">업체 관리</button>':""}
-${["admin","superadmin"].includes(me.role)?'<button id="adminPage">관리자 페이지</button>':""}
-<button id="logout">로그아웃</button></div>`);
-btn("fav",favorites);btn("chat",chats);btn("alerts",notifications);
-btn("verify",verification);btn("orders",orders);btn("apply",vendorApply);
-btn("vendorPage",()=>location.href="vendor.html");
-btn("adminPage",()=>location.href="admin.html");
-btn("logout",()=>signOut(auth));
-btn("rename",async()=>{await api("/api/me","PATCH",{nickname:$("#nickname").value});me=(await api("/api/me")).user;await my()});
-}
-const pages={home,search:async()=>{await home();$("#keyword")?.focus()},sell,chat:chats,my};
-document.querySelectorAll("nav button").forEach(b=>b.onclick=run(pages[b.dataset.page]));
-$("#logo").onclick=run(()=>{market="personal";return home()});
-$("#bell").onclick=run(notifications);
-$("#account").onclick=run(()=>me?my():login());
-onAuthStateChanged(auth,async user=>{
-screen("<p>회원 정보를 확인하는 중...</p>");
-me=null;
-try{
-if(user)me=(await api("/api/me")).user;
-$("#account").textContent=me?me.nickname:"로그인";
-market="personal";await home();
-}catch(e){screen('<div class="panel"><h2>연결 오류</h2><p>'+esc(e.message)+'</p><button id="logout">로그아웃</button></div>');btn("logout",()=>signOut(auth))}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+provider.setCustomParameters({
+  prompt:"select_account"
 });
+
+const $ = id => document.getElementById(id);
+
+const state = {
+  user:null,
+  market:"personal",
+  category:"",
+  keyword:"",
+  vendor:"",
+  page:1,
+  categories:[],
+  favorites:new Set(),
+  items:[],
+  busy:false,
+  requestId:0
+};
+
+const businessRoles = [
+  "business","vendor","admin","superadmin"
+];
+
+const icons = {
+  "전체":"▦",
+  "인형":"🧸",
+  "피규어":"🤖",
+  "키링":"🔑",
+  "굿즈":"🎁",
+  "미개봉":"📦",
+  "일괄판매":"🛍️",
+  "삽니다":"🛒",
+  "중고기계":"🕹️",
+  "기계부품":"⚙️",
+  "매장양도":"🏪",
+  "도매재고":"📦",
+  "폐업·급매":"⚡",
+  "운반":"🚚",
+  "수리":"🔧",
+  "기타":"✨"
+};
+
+const roleNames = {
+  personal:"일반회원",
+  business:"인증 사업자",
+  vendor:"입점 도매업체",
+  admin:"관리자",
+  superadmin:"최고관리자"
+};
+
+function esc(value) {
+  return String(value ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+function money(value) {
+  return Number(value || 0).toLocaleString("ko-KR") + "원";
+}
+
+function isBusiness() {
+  return businessRoles.includes(state.user?.role);
+}
+
+let toastTimer;
+
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{
+    $("toast").classList.add("hidden");
+  },3500);
+}
+
+async function api(path, options = {}) {
+  const headers = {
+    ...(options.headers || {})
+  };
+
+  if (auth.currentUser) {
+    headers.Authorization =
+      "Bearer " + await auth.currentUser.getIdToken();
+  }
+
+  if (options.body) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(API + path,{
+    ...options,
+    headers,
+    cache:"no-store"
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("서버 응답을 확인할 수 없습니다.");
+  }
+
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.message || "서버 요청에 실패했습니다.");
+  }
+
+  return data;
+}
+
+function modal(title, html) {
+  $("modalTitle").textContent = title;
+  $("modalBody").innerHTML = html;
+  $("modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  $("closeModal").focus();
+}
+
+function closeModal() {
+  $("modal").classList.add("hidden");
+  $("modalBody").innerHTML = "";
+  document.body.style.overflow = "";
+}
+
+$("closeModal").onclick = closeModal;
+
+$("modal").onclick = e => {
+  if (e.target === $("modal")) closeModal();
+};
+
+document.addEventListener("keydown",e=>{
+  if (e.key === "Escape") closeModal();
+});
+
+function loginModal() {
+  modal("뽑마켓 로그인",`
+    <div style="text-align:center;padding:20px 0">
+      <div style="font-size:36px;font-weight:900;color:#078747">뽑마켓</div>
+      <p style="color:#758078;line-height:1.8">
+        뽑기의 모든 거래, 한곳에서.<br>
+        구글 계정으로 간편하게 시작하세요.
+      </p>
+    </div>
+    <button class="google-button" id="googleLogin">
+      <span class="google-g">G</span>Google 계정으로 로그인
+    </button>
+    <div class="notice">
+      현재 개발 테스트 중입니다.
+      로그인 시 회원 식별자, 이메일 및 프로필 정보가
+      서비스 서버에 등록될 수 있습니다.
+      정식 서비스 전 이용약관과 개인정보처리방침이 제공됩니다.
+    </div>
+  `);
+
+  $("googleLogin").onclick = async ()=>{
+    const button = $("googleLogin");
+    button.disabled = true;
+
+    try {
+      await signInWithPopup(auth,provider);
+      closeModal();
+    } catch(e) {
+      toast("로그인 실패: " + e.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+async function businessInfo(){if(!state.user)return loginModal();if(isBusiness())return modal("사업자 인증","<p>사업자 권한을 보유하고 있습니다.</p>");try{const {item}=await api("/api/business/verification");if(item?.status==="pending")return modal("사업자 인증","<p>심사 대기 중입니다.</p>");modal("사업자 인증",`<div class="notice">사업자등록증은 비공개로 저장되며 본인과 관리자만 열람할 수 있습니다. ${esc(item?.rejection_reason||"")}</div><form id="verifyForm"><div class="field"><label>상호명</label><input name="business_name" required></div><div class="field"><label>대표자명</label><input name="representative" required></div><div class="field"><label>사업자번호</label><input name="business_number" required></div><div class="field"><label>사업자등록증 (500KB 이하)</label><input id="certificate" type="file" accept="image/jpeg,image/png,image/webp" required></div><button class="primary full">인증 신청</button></form>`);const f=$("verifyForm");f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(f));d.document_key=await uploadPhoto($("certificate").files[0],"private");await api("/api/business/verification",{method:"POST",body:JSON.stringify(d)});closeModal();toast("인증 신청 완료");}catch(e){toast(e.message);b.disabled=false;}};}catch(e){toast(e.message);}}
+
+async function loadFavorites() {
+  state.favorites.clear();
+
+  if (!state.user) return;
+
+  try {
+    const data = await api("/api/favorites");
+
+    for (const item of data.items) {
+      state.favorites.add(Number(item.id));
+    }
+  } catch(e) {
+    console.warn("관심 상품 조회 실패");
+  }
+}
+
+onAuthStateChanged(auth, async user => {
+  closeModal();
+  state.requestId++; state.items=[]; $("products").innerHTML="";
+  state.user = null;
+  state.favorites.clear();
+
+  if (user) {
+    try {
+      const data = await api("/api/me");
+      state.user = data.user;
+      await loadFavorites();
+      toast("뽑마켓에 오신 것을 환영합니다.");
+    } catch(e) {
+      toast("회원 서버 연결 실패: " + e.message);
+    }
+  }
+
+  $("loginButton").textContent =
+    state.user ? "MY" : "로그인";
+
+  await loadMarket();
+});
+
+async function changeMarket(market) {
+  state.market = market;
+  state.category = "";
+  state.keyword = "";
+  state.vendor = "";
+  state.page = 1;
+  $("searchInput").value = "";
+  $("regionFilter").value = "";
+  $("sortFilter").value = "latest";
+
+  await loadMarket();
+}
+
+function renderCategories() {
+  const items = [
+    {id:"",name:"전체"},
+    ...state.categories
+  ];
+
+  $("categories").innerHTML = items.map(item=>`
+    <button class="category ${
+      String(item.id) === String(state.category) ? "active":""
+    }" data-category="${esc(item.id)}">
+      <div class="category-icon">${icons[item.name] || "📦"}</div>
+      ${esc(item.name)}
+    </button>
+  `).join("");
+
+  $("categories").querySelectorAll("[data-category]")
+    .forEach(button=>{
+      button.onclick = async ()=>{
+        state.category = button.dataset.category;
+        state.page = 1;
+        renderCategories();
+        await loadProducts();
+      };
+    });
+}
+
+async function loadMarket() {
+  const requestId = ++state.requestId;
+
+  document.querySelectorAll("[data-market]").forEach(button=>{
+    button.classList.toggle(
+      "active",button.dataset.market === state.market
+    );
+  });
+
+  const locked = state.market !== "personal" && !isBusiness();
+
+  $("lockedSection").classList.toggle("hidden",!locked);
+  $("marketContent").classList.toggle("hidden",locked);
+  $("products").innerHTML = "";
+  $("vendors").innerHTML = "";
+  $("advertisements").innerHTML = "";
+  $("moreButton").classList.add("hidden");
+
+  if (locked) return;
+
+  const wholesale = state.market === "wholesale";
+
+  $("wholesaleContent").classList.toggle("hidden",!wholesale);
+  $("categoryPanel").classList.toggle("hidden",wholesale);
+  $("regionFilter").classList.toggle("hidden",wholesale);
+  $("sortFilter").classList.toggle("hidden",wholesale);
+
+  $("productHeading").textContent = wholesale
+    ? "최신 도매 상품"
+    : state.market === "business"
+      ? "최신 사업자 매물"
+      : "최신 등록 상품";
+
+  $("marketLabel").textContent = {
+    personal:"일반 중고거래",
+    business:"사업자 마켓",
+    wholesale:"도매업체"
+  }[state.market];
+
+  try {
+    const data = await api(
+      "/api/categories?market=" + state.market
+    );
+
+    if (requestId !== state.requestId) return;
+
+    state.categories = data.items;
+    renderCategories();
+
+    if (wholesale) await loadVendors(requestId);
+
+    if (requestId !== state.requestId) return;
+
+    await loadProducts();
+  } catch(e) {
+    if (requestId !== state.requestId) return;
+    $("products").innerHTML = emptyHTML(
+      "⚠️","서버 연결 실패",e.message
+    );
+  }
+}
+
+function emptyHTML(icon,title,message) {
+  return `<div class="empty" style="grid-column:1/-1">
+    <div class="big">${icon}</div>
+    <h3>${esc(title)}</h3>
+    <div>${esc(message)}</div>
+  </div>`;
+}
+
+async function loadVendors(requestId) {
+  const [vendors,ads] = await Promise.all([
+    api("/api/vendors"),
+    api("/api/advertisements?position=wholesale_top")
+  ]);
+
+  if (requestId !== state.requestId) return;
+
+  $("vendors").innerHTML = vendors.items.length
+    ? vendors.items.map(v=>`
+      <button class="vendor-card" data-vendor="${Number(v.id)}">
+        <div class="vendor-logo">🏪</div>
+        <strong>${esc(v.name)}</strong>
+        <p class="meta">${esc(v.description || "입점 도매업체")}</p>
+        <span class="tag">상품 보기 →</span>
+      </button>
+    `).join("")
+    : emptyHTML("🏪","입점 업체 준비 중","도매업체 입점 기능을 준비하고 있습니다.");
+
+  $("advertisements").innerHTML = ads.items.length
+    ? ads.items.map(ad=>`
+      <div class="ad-card">
+        <span class="tag">광고</span>
+        <h3>${esc(ad.title)}</h3>
+        <p>${esc(ad.description)}</p>
+        ${ad.vendor_id ? `<button class="outline" data-ad-vendor="${Number(ad.vendor_id)}">업체 상품 보기</button>`:""}
+      </div>
+    `).join("")
+    : `<div class="ad-card">
+        <span class="tag">입점 안내</span>
+        <h3>뽑마켓과 함께할 도매업체를 기다립니다.</h3>
+        <p>업체별 상품 진열 및 광고 배너 기능을 준비 중입니다.</p>
+      </div>`;
+
+  document.querySelectorAll("[data-vendor],[data-ad-vendor]")
+    .forEach(button=>{
+      button.onclick = async ()=>{
+        state.vendor =
+          button.dataset.vendor || button.dataset.adVendor;
+        await loadProducts();
+        $("productHeading").scrollIntoView({behavior:"smooth"});
+      };
+    });
+}
+
+async function loadProducts(append = false) {
+  const requestId = ++state.requestId;
+  const wholesale = state.market === "wholesale";
+
+  if (state.market !== "personal" && !isBusiness()) return;
+
+  const params = new URLSearchParams();
+
+  if (state.keyword) params.set("q",state.keyword);
+
+  let path;
+
+  if (wholesale) {
+    if (state.vendor) params.set("vendor_id",state.vendor);
+    path = "/api/wholesale/products?";
+  } else {
+    params.set("market",state.market);
+    params.set("page",state.page);
+    params.set("limit",20);
+    params.set("sort",$("sortFilter").value);
+
+    if (state.category) params.set("category",state.category);
+    if ($("regionFilter").value.trim()) {
+      params.set("region",$("regionFilter").value.trim());
+    }
+
+    path = "/api/listings?";
+  }
+
+  if (!append) {
+    $("products").innerHTML = emptyHTML(
+      "⏳","상품을 불러오는 중","잠시만 기다려 주세요."
+    );
+  }
+
+  $("moreButton").classList.add("hidden");
+
+  try {
+    const data = await api(path + params.toString());
+
+    if (requestId !== state.requestId) return;
+
+    state.items = append
+      ? [...state.items,...data.items]
+      : data.items;
+
+    renderProducts();
+
+    $("moreButton").classList.toggle(
+      "hidden",wholesale || data.items.length < 20
+    );
+  } catch(e) {
+    if (requestId !== state.requestId) return;
+    $("products").innerHTML = emptyHTML(
+      "⚠️","상품 조회 실패",e.message
+    );
+  }
+}
+
+function renderProducts() {
+  const wholesale = state.market === "wholesale";
+
+  $("products").className =
+    state.market === "business" ? "business-list" : "products";
+
+  $("productCount").textContent =
+    state.items.length + "개 상품 표시 중";
+
+  if (!state.items.length) {
+    $("products").innerHTML = emptyHTML(
+      "📦",
+      "아직 등록된 상품이 없습니다.",
+      "새로운 상품이 등록되면 이곳에 표시됩니다."
+    );
+    return;
+  }
+
+  $("products").innerHTML = state.items.map(item=>{
+    const category = state.categories.find(c=>
+      Number(c.id) === Number(item.category_id)
+    );
+
+    const icon = icons[category?.name] ||
+      (state.market === "business" ? "🕹️":"📦");
+
+    const id = Number(item.id);
+
+    return `<article class="product">
+      <div class="product-photo">
+        <button class="placeholder" data-detail="${id}">
+          <strong>${icon}</strong>
+          사진 없음
+        </button>
+        ${!wholesale ? `
+          <button class="favorite ${state.favorites.has(id)?"on":""}"
+            data-favorite="${id}" aria-label="관심 상품">
+            ${state.favorites.has(id)?"♥":"♡"}
+          </button>`:""}
+      </div>
+      <div class="product-body">
+        <button data-detail="${id}" style="text-align:left;padding:0;width:100%">
+          <span class="tag">${
+            wholesale ? "도매" :
+            item.status === "reserved" ? "예약 중":"판매 중"
+          }</span>
+          <div class="product-title" style="margin-top:8px">
+            ${esc(wholesale?item.name:item.title)}
+          </div>
+          <div class="price">
+            ${money(wholesale?item.unit_price:item.price)}
+          </div>
+          <div class="meta">
+            ${wholesale
+              ? `${esc(item.vendor_name)} · ${esc(item.pack_size)}개 구성<br>재고 ${esc(item.stock)}${esc(item.pack_type)}`
+              : `${esc(item.region || "지역 미설정")} · ${esc(item.seller_name || "")}`}
+          </div>
+        </button>
+      </div>
+    </article>`;
+  }).join("");
+
+  $("products").querySelectorAll("[data-detail]")
+    .forEach(button=>{
+      button.onclick = ()=>{
+        const id = Number(button.dataset.detail);
+
+        if (wholesale) {
+          showWholesaleDetail(id);
+        } else {
+          showDetail(id);
+        }
+      };
+    });
+
+  
+  $("products").querySelectorAll("[data-favorite]")
+    .forEach(button=>{
+      button.onclick = ()=>toggleFavorite(
+        Number(button.dataset.favorite),button
+      );
+    });
+}
+
+async function toggleFavorite(id,button) {
+  if (!state.user) return loginModal();
+
+  button.disabled = true;
+
+  try {
+    const exists = state.favorites.has(id);
+
+    await api("/api/favorites/" + id,{
+      method:exists?"DELETE":"POST"
+    });
+
+    if (exists) state.favorites.delete(id);
+    else state.favorites.add(id);
+
+    renderProducts();
+    toast(exists?"관심 상품에서 삭제했습니다.":"관심 상품에 추가했습니다.");
+  } catch(e) {
+    toast(e.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function showDetail(id) {
+  try {
+    const data = await api("/api/listings/" + id);
+    const item = data.item;
+
+    modal("상품 상세",`
+      <div class="product-photo" style="aspect-ratio:2/1;border-radius:14px">
+        <div class="placeholder">
+          <strong>${item.market==="business"?"🕹️":"📦"}</strong>
+          사진 없음
+        </div>
+      </div>
+      <div class="profile">
+        <div class="avatar">♙</div>
+        <div>
+          <strong>${esc(item.seller_name)}</strong>
+          <div class="meta">${esc(item.region || "")}</div>
+        </div>
+      </div>
+      <span class="tag">${item.market==="business"?"사업자 매물":"일반 상품"}</span>
+      <h2>${esc(item.title)}</h2>
+      <div class="price">${money(item.price)}</div>
+      <p class="meta">
+        상품 상태: ${esc(item.condition || "-")}<br>
+        거래 방법: ${esc(item.trade_method || "-")}<br>
+        수량: ${esc(item.quantity)}개
+      </p>
+      ${item.market==="business"?`
+        <div class="notice">
+          제조사: ${esc(item.manufacturer || "-")}<br>
+          모델명: ${esc(item.model_name || "-")}<br>
+          제조연도: ${esc(item.manufacture_year || "-")}<br>
+          카드 단말기: ${item.card_reader?"포함":"미포함"}
+        </div>`:""}
+      <p style="white-space:pre-wrap;line-height:1.9;overflow-wrap:anywhere">${esc(item.description)}</p>
+      ${state.user?.uid===item.seller_uid?`
+        <div class="field">
+          <label>판매 상태 변경</label>
+          <select id="listingStatus">
+            <option value="active">판매 중</option>
+            <option value="reserved">예약 중</option>
+            <option value="sold">판매 완료</option>
+            <option value="hidden">숨기기</option>
+          </select>
+        </div>
+        <button id="saveStatus" class="primary full">상태 저장</button>
+      `:`
+        <button id="detailChat" class="primary full">채팅 문의</button>
+      `}
+    `);
+
+    if(item.images?.length){const box=$("modalBody").querySelector(".product-photo");box.style.display="flex";box.style.overflowX="auto";box.innerHTML=item.images.map(x=>`<img data-photo="${esc(x.object_key)}" style="height:100%;max-width:100%;object-fit:contain">`).join("");hydratePhotos(box);}
+    if ($("detailChat")) {
+      $("detailChat").onclick = async()=>{if(!state.user)return loginModal();try{const r=await api("/api/chat/rooms",{method:"POST",body:JSON.stringify({listing_id:id})});await chatRoom(r.item.id);}catch(e){toast(e.message);}};
+    }
+
+    if ($("saveStatus")) {
+      $("listingStatus").value = item.status;
+
+      $("saveStatus").onclick = async ()=>{
+        try {
+          await api("/api/listings/"+id+"/status",{
+            method:"PATCH",
+            body:JSON.stringify({
+              status:$("listingStatus").value
+            })
+          });
+          closeModal();
+          toast("판매 상태를 변경했습니다.");
+          await loadProducts();
+        } catch(e) {
+          toast(e.message);
+        }
+      };
+    }
+  } catch(e) {
+    toast(e.message);
+  }
+}
+
+function showWholesaleDetail(id) {
+  if (!isBusiness()) return businessInfo();
+
+  const item = state.items.find(i=>Number(i.id)===id);
+  if (!item) return;
+
+  modal("도매 상품 상세",`
+    <span class="tag">사업자 전용 도매</span>
+    <h2>${esc(item.name)}</h2>
+    <div class="price">${money(item.unit_price)}</div>
+    <div class="notice">
+      공급업체: ${esc(item.vendor_name)}<br>
+      판매 구성: ${esc(item.pack_size)}개<br>
+      판매 단위: ${esc(item.pack_type)}<br>
+      재고: ${esc(item.stock)}<br>
+      최소 주문: ${esc(item.min_order)}<br>
+      배송비: ${money(item.shipping_fee)}<br>
+      부가세: ${item.vat_included?"포함":"별도"}
+    </div>
+    <p style="white-space:pre-wrap;line-height:1.8">${esc(item.description)}</p>
+    <form id="orderForm"><div class="field"><label>주문 포장 수량</label><input name="quantity" type="number" min="${Number(item.min_order)}" max="${Number(item.stock)}" value="${Number(item.min_order)}" required></div><div class="notice" id="orderTotal"></div><div class="field"><label>받는 분</label><input name="receiver" required></div><div class="field"><label>연락처</label><input name="receiver_phone" required></div><div class="field"><label>주소</label><input name="address" required></div><div class="field"><label>상세 주소</label><input name="address_detail"></div><button class="primary full" ${item.stock<item.min_order?"disabled":""}>주문 신청 (미결제)</button></form>
+  `);
+  const form=$("orderForm"); const total=()=>$("orderTotal").textContent="예상 합계: "+money(item.unit_price*item.pack_size*Number(form.quantity.value)+item.shipping_fee);form.quantity.oninput=total;total();form.onsubmit=async e=>{e.preventDefault();if(!confirm("미결제 주문을 신청할까요?"))return;const b=form.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(form));d.quantity=Number(d.quantity);d.product_id=id;const r=await api("/api/orders",{method:"POST",body:JSON.stringify(d)});closeModal();toast("주문 신청 완료: "+money(r.total_amount));await loadProducts();}catch(e){toast(e.message);b.disabled=false;}};
+}
+
+async function sellModal() {
+  if (!state.user) return loginModal();
+
+  try {
+    const market =
+      state.market === "business" && isBusiness()
+        ? "business":"personal";
+
+    const data = await api("/api/categories?market="+market);
+
+    modal("상품 판매 등록",`
+      <form id="sellForm">
+        <div class="notice">
+          사진은 최대 10장, 각 500KB 이하로 등록됩니다.
+        </div>
+
+        <div class="field">
+          <label>상품 사진</label><input id="sellPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple></div><div class="field"><label>거래 마켓</label>
+          <select id="sellMarket">
+            <option value="personal">일반 중고거래</option>
+            ${isBusiness()?'<option value="business">사업자 마켓</option>':""}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>카테고리</label>
+          <select id="sellCategory">
+            ${data.items.map(c=>`
+              <option value="${Number(c.id)}">${esc(c.name)}</option>
+            `).join("")}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>거래 구분</label>
+          <select id="sellType">
+            <option value="sell">판매합니다</option>
+            <option value="buy">구매합니다</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>상품명</label>
+          <input id="sellTitle" required minlength="2" maxlength="100" placeholder="상품명을 입력하세요">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>가격 (원)</label>
+            <input id="sellPrice" type="number" required min="0" max="1000000000" step="1">
+          </div>
+          <div class="field">
+            <label>수량</label>
+            <input id="sellQuantity" type="number" min="1" max="100000" value="1" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>상품 상태</label>
+          <select id="sellCondition">
+            <option>새 상품</option>
+            <option>미개봉</option>
+            <option>사용감 적음</option>
+            <option>사용감 있음</option>
+            <option>수리 필요</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>거래 지역</label>
+          <input id="sellRegion" required maxlength="100" placeholder="예: 서울 강서구">
+        </div>
+
+        <div class="field">
+          <label>거래 방법</label>
+          <select id="sellMethod">
+            <option>직거래</option>
+            <option>택배 거래</option>
+            <option>직거래·택배 가능</option>
+            <option>화물 운송</option>
+          </select>
+        </div>
+
+        <div id="machineFields" class="hidden">
+          <div class="field">
+            <label>제조사</label>
+            <input id="manufacturer" maxlength="100">
+          </div>
+          <div class="field">
+            <label>모델명</label>
+            <input id="modelName" maxlength="100">
+          </div>
+          <div class="field">
+            <label>제조연도</label>
+            <input id="manufactureYear" type="number" min="1950" max="2100">
+          </div>
+          <div class="field">
+            <label><input id="cardReader" type="checkbox" style="width:auto"> 카드 단말기 포함</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>상품 설명</label>
+          <textarea id="sellDescription" required minlength="2" maxlength="5000" placeholder="상품의 상태와 거래 조건을 자세히 적어 주세요."></textarea>
+        </div>
+
+        <button id="submitListing" class="primary full" type="submit">상품 등록하기</button>
+      </form>
+    `);
+
+    $("sellMarket").value = market;
+
+    $("machineFields").classList.toggle(
+      "hidden",market!=="business"
+    );
+
+    $("sellMarket").onchange = async ()=>{
+      const selected = $("sellMarket").value;
+      const button = $("submitListing");
+      button.disabled = true;
+
+      try {
+        const result = await api(
+          "/api/categories?market="+selected
+        );
+
+        $("sellCategory").innerHTML = result.items.map(c=>`
+          <option value="${Number(c.id)}">${esc(c.name)}</option>
+        `).join("");
+
+        $("machineFields").classList.toggle(
+          "hidden",selected!=="business"
+        );
+
+        button.disabled = false;
+      } catch(e) {
+        toast(e.message);
+      }
+    };
+
+    $("sellForm").onsubmit = async e=>{
+      e.preventDefault();
+
+      const button = $("submitListing");
+      button.disabled = true;
+      button.textContent = "등록 중...";
+
+      const payload = {
+        market:$("sellMarket").value,
+        category_id:Number($("sellCategory").value),
+        listing_type:$("sellType").value,
+        title:$("sellTitle").value.trim(),
+        price:Number($("sellPrice").value),
+        quantity:Number($("sellQuantity").value),
+        condition:$("sellCondition").value,
+        region:$("sellRegion").value.trim(),
+        trade_method:$("sellMethod").value,
+        description:$("sellDescription").value.trim(),
+        manufacturer:$("manufacturer").value,
+        model_name:$("modelName").value,
+        manufacture_year:$("manufactureYear").value || null,
+        card_reader:$("cardReader").checked
+      };
+
+      try {
+        const files=[...$("sellPhotos").files];
+        if(files.length>10) throw Error("최대 10장");
+        const keys=[]; for(const f of files) keys.push(await uploadPhoto(f,payload.market==="business"?"business":"public"));
+        const created=await api("/api/listings",{
+          method:"POST",
+          body:JSON.stringify(payload)
+        });
+
+        if(keys.length){try{await api("/api/listings/"+created.id+"/images",{method:"POST",body:JSON.stringify({keys})});}catch(e){closeModal();toast("상품 등록 완료, 사진 연결 실패: "+e.message);await changeMarket(payload.market);return;}}
+        closeModal();
+        toast("상품이 등록되었습니다.");
+        await changeMarket(payload.market);
+      } catch(e) {
+        toast(e.message);
+        button.disabled = false;
+        button.textContent = "상품 등록하기";
+      }
+    };
+  } catch(e) {
+    toast(e.message);
+  }
+}
+
+async function favoritesModal() {
+  if (!state.user) return loginModal();
+
+  try {
+    const data = await api("/api/favorites");
+
+    modal("관심 상품",data.items.length
+      ? data.items.map(item=>`
+        <button class="menu-item" data-fav-detail="${Number(item.id)}">
+          <span>${esc(item.title)}</span>
+          <strong>${money(item.price)}</strong>
+        </button>
+      `).join("")
+      :emptyHTML("♡","관심 상품이 없습니다.","마음에 드는 상품을 찜해 보세요.")
+    );
+
+    document.querySelectorAll("[data-fav-detail]").forEach(button=>{
+      button.onclick = ()=>showDetail(
+        Number(button.dataset.favDetail)
+      );
+    });
+  } catch(e) {
+    toast(e.message);
+  }
+}
+
+function myModal() {
+  if (!state.user) return loginModal();
+
+  modal("마이페이지",`
+    <div class="profile">
+      <div class="avatar">♙</div>
+      <div>
+        <h3 style="margin:0 0 8px">${esc(state.user.nickname)}</h3>
+        <span class="tag">${esc(roleNames[state.user.role] || "회원")}</span>
+      </div>
+    </div>
+    <button id="myBusiness" class="outline full">
+      ${isBusiness()?"사업자 권한 보유":"사업자 회원 인증 안내"}
+    </button>
+    <button class="menu-item" id="myNickname">닉네임 변경 <span>›</span></button>
+    <button class="menu-item" id="myFavorites">관심 상품 <span>›</span></button>
+    <button class="menu-item" id="mySales">상품 판매 등록 <span>›</span></button>
+    <button class="menu-item" id="myOrders">구매 내역 <span>›</span></button>
+    <button class="menu-item" id="myVendor">도매업체 입점 / 관리 <span>›</span></button>
+    <button class="menu-item" id="myAlerts">알림 <span>›</span></button><button class="menu-item" id="myLogout" style="color:#d34b4b">로그아웃 <span>›</span></button>
+  `);
+
+  $("myBusiness").onclick = businessInfo; $("myAlerts").onclick=alertsModal;
+  $("myFavorites").onclick = favoritesModal;
+  $("mySales").onclick = sellModal;
+  $("myOrders").onclick = ordersModal;
+  $("myVendor").onclick = vendorApply;
+
+  $("myNickname").onclick = ()=>{
+    modal("닉네임 변경",`
+      <div class="field">
+        <label>닉네임</label>
+        <input id="newNickname" maxlength="40" value="${esc(state.user.nickname)}">
+      </div>
+      <button id="saveNickname" class="primary full">저장하기</button>
+    `);
+
+    $("saveNickname").onclick = async ()=>{
+      try {
+        await api("/api/me",{
+          method:"PATCH",
+          body:JSON.stringify({
+            nickname:$("newNickname").value
+          })
+        });
+
+        state.user = (await api("/api/me")).user;
+        toast("닉네임을 변경했습니다.");
+        myModal();
+      } catch(e) {
+        toast(e.message);
+      }
+    };
+  };
+
+  $("myLogout").onclick = async ()=>{
+    await signOut(auth);
+    state.user = null;
+    closeModal();
+    await changeMarket("personal");
+    toast("로그아웃되었습니다.");
+  };
+}
+
+document.querySelectorAll("[data-market]").forEach(button=>{
+  button.onclick = ()=>changeMarket(button.dataset.market);
+});
+
+$("searchForm").onsubmit = async e=>{
+  e.preventDefault();
+  state.keyword = $("searchInput").value.trim();
+  state.page = 1;
+  await loadProducts();
+};
+
+$("filterButton").onclick = ()=>{
+  state.page = 1;
+  loadProducts();
+};
+
+$("sortFilter").onchange = ()=>{
+  state.page = 1;
+  loadProducts();
+};
+
+$("moreButton").onclick = ()=>{
+  state.page++;
+  loadProducts(true);
+};
+
+$("allVendors").onclick = ()=>{
+  state.vendor = "";
+  loadProducts();
+};
+
+$("loginButton").onclick = myModal;
+$("headerSell").onclick = sellModal;
+$("heroSell").onclick = sellModal;
+$("navSell").onclick = sellModal;
+$("navMy").onclick = myModal;
+$("businessButton").onclick = businessInfo;
+
+$("logoButton").onclick = ()=>{
+  changeMarket("personal");
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+$("navHome").onclick = $("logoButton").onclick;
+
+$("navSearch").onclick = ()=>{
+  window.scrollTo({top:0,behavior:"smooth"});
+  $("searchInput").focus();
+};
+
+$("navChat").onclick = chatList;
+async function uploadPhoto(f,visibility){if(!f||f.size>500000)throw Error("사진은 500KB 이하만 가능합니다.");const r=await fetch(API+"/api/media?visibility="+visibility,{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"Content-Type":f.type},body:f});const d=await r.json();if(!r.ok||!d.object_key)throw Error(d.message||"업로드 실패");return d.object_key;}
+async function hydratePhotos(root){for(const img of root.querySelectorAll("[data-photo]")){try{const headers={};if(auth.currentUser)headers.Authorization="Bearer "+await auth.currentUser.getIdToken();const r=await fetch(API+"/api/media/"+encodeURIComponent(img.dataset.photo),{headers});if(!r.ok)continue;const blob=await r.blob();if(!img.isConnected)continue;const url=URL.createObjectURL(blob);img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;}catch{}}}
+async function chatList(){if(!state.user)return loginModal();try{const r=await api("/api/chat/rooms");modal("채팅",r.items.map(x=>`<button class="menu-item" data-room="${Number(x.id)}">${esc(x.title)} <span>›</span></button>`).join("")||"<p>채팅 내역이 없습니다.</p>");$("modalBody").querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>chatRoom(Number(b.dataset.room)));}catch(e){toast(e.message);}}
+async function chatRoom(id){modal("채팅",`<div id="messages" style="height:300px;overflow:auto"></div><form id="chatForm"><div class="field"><input name="message" required maxlength="2000" placeholder="메시지 입력"></div><button class="primary full">전송</button></form>`);const box=$("messages"),form=$("chatForm");let busy=false;async function refresh(){if(!box.isConnected||busy)return;busy=true;try{const r=await api("/api/chat/rooms/"+id+"/messages");if(box.isConnected){const html=r.items.map(x=>`<p style="text-align:${x.sender_uid===state.user?.uid?"right":"left"}"><span class="tag" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.message)}</span></p>`).join("");if(box.innerHTML!==html){box.innerHTML=html;box.scrollTop=box.scrollHeight;}}}catch(e){toast(e.message);}finally{busy=false;}}form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector("button");b.disabled=true;try{await api("/api/chat/rooms/"+id+"/messages",{method:"POST",body:JSON.stringify({message:form.message.value})});form.reset();await refresh();}catch(e){toast(e.message);}finally{b.disabled=false;}};await refresh();const timer=setInterval(()=>{if(!box.isConnected||!state.user)clearInterval(timer);else refresh();},5000);}
+async function ordersModal(){if(!isBusiness())return businessInfo();try{const r=await api("/api/orders");modal("구매 내역",r.items.map(x=>`<div class="panel"><strong>${esc(x.order_number)}</strong><p>${money(x.total_amount)} · ${esc(x.order_status)} · ${esc(x.payment_status)}</p><p>${esc(x.delivery_company||"")} ${esc(x.tracking_number||"")}</p></div>`).join("")||"<p>주문 내역이 없습니다.</p>");}catch(e){toast(e.message);}}
+function vendorApply(){if(state.user?.role==="vendor"){location.href="vendor.html";return;}if(state.user?.role!=="business")return businessInfo();modal("도매업체 입점",`<form id="vendorForm"><div class="field"><label>업체명</label><input name="name" required></div><div class="field"><label>업체 소개</label><textarea name="description"></textarea></div><button class="primary full">입점 신청</button></form>`);const f=$("vendorForm");f.onsubmit=async e=>{e.preventDefault();try{await api("/api/vendors/apply",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(f)))});closeModal();toast("입점 신청 접수 요청 완료");}catch(e){toast(e.message);}};}
+async function alertsModal(){try{const r=await api("/api/notifications");modal("알림",r.items.map(x=>`<div class="panel"><strong>${esc(x.title)}</strong><p>${esc(x.body)}</p><small>${esc(x.created_at)}</small></div>`).join("")||"<p>알림이 없습니다.</p>");await api("/api/notifications/read",{method:"POST"});}catch(e){toast(e.message);}}
 </script>
 </body>
 </html>
