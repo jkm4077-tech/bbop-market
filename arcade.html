@@ -1,31 +1,1109 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전국 뽑기방 | 뽑기콕</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script><style>
-:root{--green:#087f69;--light:#e5f8f3;--line:#e4e9e6}*{box-sizing:border-box}body{margin:0;background:#f6faf9;color:#18231e;font:16px Arial,'Malgun Gothic',sans-serif}header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}main,nav{max-width:1180px;margin:auto;padding:20px}nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav a{font-size:28px;font-weight:900;color:var(--green);text-decoration:none}nav span{flex:1}button,input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:12px;background:white;color:inherit}button{cursor:pointer}button.primary{background:var(--green);color:white;border-color:var(--green)}button:disabled{opacity:.5}section,article,form{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}h1,h2,h3{margin:0 0 12px}.hero{background:var(--light);padding:30px;border-radius:20px;color:var(--green)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:140px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.grid article{margin:0}.photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--light)}label{display:block;margin:10px 0}label input,label textarea,label select{display:block;width:100%;margin-top:5px}small{color:#65736d}a{color:var(--green)}[hidden]{display:none!important}#msg{white-space:pre-wrap;color:var(--green)}#map{height:360px;border-radius:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}#map{z-index:0;height:420px}.mint-pin{background:#087f69;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #555}.pick-pin{background:#f59e0b;border:3px solid white;border-radius:50%}@media(max-width:600px){#map{height:340px}}</style></head><body><header><nav><a href="index.html">뽑기콕</a><span>전국 뽑기방</span><button id="login">구글 로그인</button><button id="logout" hidden>로그아웃</button></nav></header><main><div class="hero"><h1>전국 뽑기방 찾기</h1>새로운 뽑기방과 입고 소식을 만나보세요.</div><p id="msg" role="status"></p><section class="row"><input id="q" placeholder="매장명 또는 주소"><input id="region" placeholder="지역"><button id="search" class="primary">검색</button><button id="add" hidden>＋ 매장 등록</button><button id="importData" hidden>공공데이터 확인</button><button id="claims" hidden>사장님 승인</button></section><section id="mapbox"><div class="row"><h3>전국 뽑기방 지도</h3><button id="near" type="button">◎ 내 위치</button></div><p id="mapnote"><small>현재 검색 페이지의 매장을 표시합니다.</small></p><div id="map"></div></section><div id="panel"></div><div id="list" class="grid"></div><div class="row"><button id="prev">이전</button><span id="page"></span><button id="next">다음</button></div></main><script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-const auth=getAuth(initializeApp({apiKey:'AIzaSyC0qov5amODKt1Rb9NEQIhiOuYM8lhxdnw',authDomain:'bbop-market.firebaseapp.com',projectId:'bbop-market',appId:'1:79801559488:web:2e9d2c3b70123f950d0025'}));
-const API='https://bbop-market-api.jkm4088.workers.dev';
-const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me=null,page=1,items=[],map,markers=[];const admin=()=>['admin','superadmin'].includes(me?.role);const business=()=>['business','vendor','admin','superadmin'].includes(me?.role);
-async function api(path,method='GET',data,raw=false){const h={};if(auth.currentUser)h.Authorization='Bearer '+await auth.currentUser.getIdToken();if(data!==undefined)h['Content-Type']=raw?data.type:'application/json';const r=await fetch(API+path,{method,headers:h,body:data===undefined?undefined:raw?data:JSON.stringify(data)});const j=await r.json();if(!r.ok||j.ok===false)throw Error(j.message||j.error||'요청 실패 '+r.status);return j;}
-const say=t=>$('msg').textContent=t;const run=fn=>async e=>{e?.preventDefault();const b=e?.submitter||e?.currentTarget;if(b?.tagName==='BUTTON')b.disabled=true;try{await fn(e)}catch(err){say(err.message)}finally{if(b?.tagName==='BUTTON')b.disabled=false}};
-const pic=k=>k?`<img class="photo" loading="lazy" src="${API}/api/media/${encodeURIComponent(k)}" alt="매장 사진">`:'';
-async function upload(file,visibility='public'){if(!file)throw Error('사진을 선택하세요');const bitmap=await createImageBitmap(file);let scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const c=document.createElement('canvas');let blob;for(let i=0;i<12;i++){c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(blob&&blob.size<=500000)break;scale*=.8;}bitmap.close();if(!blob||blob.size>500000)throw Error('사진 압축 실패');return (await api('/api/media?visibility='+visibility,'POST',blob,true)).object_key;}
-function form(id,html,fn){const f=document.createElement('form');f.innerHTML=html+'<button class="primary" type="submit">저장</button>';$(id).append(f);f.onsubmit=run(async()=>{await fn(Object.fromEntries(new FormData(f)),f)});return f;}
-const field=(name,title,value='',type='text',req=false)=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${req?'required':''} ${type==='number'?'step="any"':''}></label>`;
-const file=(name='photo',multiple=false)=>`<label>사진<input type="file" name="${name}" accept="image/*" ${multiple?'multiple':''}></label>`;
-const area=(name,title,value='')=>`<label>${title}<textarea name="${name}">${esc(value)}</textarea></label>`;
-function closePanel(){$('panel').innerHTML='';picking=null;if(pickMarker){pickMarker.remove();pickMarker=null;}$('mapnote').textContent='현재 검색 페이지의 매장을 표시합니다.';}
-async function load(){const r=await api('/api/arcades?'+new URLSearchParams({q:$('q').value,region:$('region').value,page}));items=r.items;$('page').textContent=page+' 페이지';$('prev').disabled=page===1;$('next').disabled=items.length<50;$('list').innerHTML=items.map(s=>`<article>${pic(s.image_key)}<h3>${esc(s.name)}</h3><p>${esc(s.address)} ${esc(s.address_detail)}</p><small>${s.verified?'✓ 사장님 인증':''}</small><p><button data-id="${s.id}">상세보기</button></p></article>`).join('')||'<p>등록된 매장이 없습니다.</p>';$('list').querySelectorAll('button').forEach(b=>b.onclick=run(()=>detail(b.dataset.id)));drawMap();}
-let picking=null,pickMarker=null,locationMarker=null;
-function drawMap(){if(!window.L){$('mapnote').textContent='지도 로딩 실패. 매장 목록은 이용할 수 있습니다.';return;}if(!map){map=L.map('map').setView([36.5,127.8],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);map.on('click',e=>{if(picking?.isConnected)setPick(picking,e.latlng.lat,e.latlng.lng);});}markers.forEach(m=>m.remove());markers=[];for(const s of items){if(s.latitude==null||s.longitude==null||s.latitude===''||s.longitude==='')continue;const lat=Number(s.latitude),lng=Number(s.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)continue;const m=L.marker([lat,lng],{icon:L.divIcon({className:'mint-pin',iconSize:[20,20]})}).addTo(map);const label=document.createElement('span');label.textContent=s.name;m.bindTooltip(label);m.on('click',()=>detail(s.id).catch(e=>say(e.message)));markers.push(m);}if(markers.length&&!picking)map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[35,35],maxZoom:15});}
-function setPick(f,lat,lng){f.elements.latitude.value=lat.toFixed(7);f.elements.longitude.value=lng.toFixed(7);if(pickMarker)pickMarker.remove();pickMarker=L.marker([lat,lng],{icon:L.divIcon({className:'pick-pin',iconSize:[22,22]})}).addTo(map);$('mapnote').textContent='선택한 매장 위치가 입력되었습니다. 아래 양식에서 저장하세요.';}
-function gps(fn){if(!navigator.geolocation){say('현재 위치를 지원하지 않는 브라우저입니다.');return;}navigator.geolocation.getCurrentPosition(p=>fn(p.coords.latitude,p.coords.longitude),e=>say('위치 확인 실패: '+e.message),{enableHighAccuracy:true,timeout:15000});}
-$('near').onclick=()=>gps((lat,lng)=>{if(!map)return;if(locationMarker)locationMarker.remove();locationMarker=L.circleMarker([lat,lng],{radius:8}).addTo(map).bindTooltip('내 위치');map.setView([lat,lng],15);});
-function storeForm(s={}){closePanel();const f=form('panel',`<h2>${s.id?'매장 정보 수정':'새 매장 등록'}</h2>${field('name','매장명',s.name,'text',true)}${field('address','주소',s.address,'text',true)}${field('address_detail','상세 주소',s.address_detail)}${field('region','지역',s.region)}${field('phone','전화번호',s.phone)}${field('opening_hours','영업시간',s.opening_hours)}${area('description','매장 소개',s.description)}${field('latitude','위도',s.latitude,'number')}${field('longitude','경도',s.longitude,'number')}<button type="button" id="gps">현재 위치 입력</button> <button type="button" id="pick">지도에서 위치 선택</button>${s.id?'':file('photos',true)}`,async(d,f)=>{delete d.photos;const r=await api('/api/arcades'+(s.id?'/'+s.id:''),s.id?'PATCH':'POST',d);const id=s.id||r.id;try{for(const p of f.elements.photos?.files||[]){await api('/api/arcades/'+id+'/photos','POST',{object_key:await upload(p),photo_type:'interior'});}}catch(e){say('매장 등록 완료, 일부 사진 실패: '+e.message);await load();await detail(id);return;}say('저장 완료');await load();await detail(id);});$('gps').onclick=()=>gps((lat,lng)=>{f.elements.latitude.value=lat.toFixed(7);f.elements.longitude.value=lng.toFixed(7);if(map){setPick(f,lat,lng);map.setView([lat,lng],16);}say('현재 위치 입력 완료. 매장 위치인지 확인하세요.');});$('pick').onclick=()=>{if(!map){say('지도를 불러올 수 없습니다.');return;}picking=f;$('mapnote').textContent='지도에서 매장 위치를 클릭하세요.';$('mapbox').scrollIntoView({behavior:'smooth',block:'center'});};}
-async function detail(id){const r=await api('/api/arcades/'+id),s=r.item,base='/api/arcades/'+id;closePanel();$('panel').innerHTML=`<section><h2>${esc(s.name)}</h2><p>${esc(s.address)} ${esc(s.address_detail)}</p><p>${esc(s.description)}</p><p>${esc(s.opening_hours)} ${esc(s.phone)}</p><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(s.name+' '+s.address)}">네이버 지도에서 검색 · 길찾기</a><div class="grid">${r.photos.map(p=>`<article>${pic(p.object_key)}<small>${p.official?'뽑기콕 공식 방문 사진':''}</small><p>${esc(p.caption)}</p></article>`).join('')}</div><h3>입고 · 이벤트</h3>${r.posts.map(p=>`<article><b>${esc(p.title)}</b><p>${esc(p.content)}</p>${pic(p.image_key)}</article>`).join('')||'등록된 소식 없음'}<h3>방문 후기</h3>${r.reviews.map(p=>`<article>${esc(p.nickname)} · ${p.rating}/5<p>${esc(p.content)}</p>${pic(p.image_key)}</article>`).join('')||'등록된 후기 없음'}<div class="row" id="actions"></div></section>`;const action=(title,fn)=>{const b=document.createElement('button');b.textContent=title;b.onclick=run(fn);$('actions').append(b)};if(me){const fav=await api(base+'/favorite');action(fav.item?'관심 해제':'관심 매장 등록',async()=>{await api(base+'/favorite',fav.item?'DELETE':'POST');await detail(id)});action('방문 기록',async()=>{await api(base+'/visits','POST',{});say('방문 기록 저장 완료 (위치 인증 아님)')});form('panel',`<h3>방문 후기</h3>${field('rating','별점 1~5',5,'number',true)}${area('content','후기')}${file()}`,async(d,f)=>{const p=f.elements.photo.files[0];await api(base+'/reviews','POST',{rating:Number(d.rating),content:d.content,image_key:p?await upload(p):null});await detail(id)});}
-if(admin()){action('매장 정보 수정',()=>storeForm(s));form('panel',`<h3>매장 사진 추가</h3>${file('photos',true)}${field('caption','사진 설명')}<label>사진 유형<select name="photo_type"><option value="interior">내부</option><option value="exterior">외부</option><option value="prize">상품</option></select></label>`,async(d,f)=>{for(const p of f.elements.photos.files)await api(base+'/photos','POST',{object_key:await upload(p),caption:d.caption,photo_type:d.photo_type});await detail(id);await load()});form('panel',`<h3>입고 · 이벤트 등록</h3><label>유형<select name="post_type"><option value="arrival">입고</option><option value="event">이벤트</option><option value="notice">공지</option></select></label>${field('title','제목','','text',true)}${area('content','내용')}${file()}`,async(d,f)=>{const p=f.elements.photo.files[0];delete d.photo;await api(base+'/posts','POST',{...d,image_key:p?await upload(p):null});await detail(id)});}
-if(business()&&!s.verified)form('panel',`<h3>사장님 인증 신청</h3><small>사업자등록증 등 해당 매장 운영 증빙은 비공개로 제출됩니다.</small>${field('business_name','상호','','text',true)}${field('business_number','사업자등록번호','','text',true)}${file('document')}`,async(d,f)=>{const key=await upload(f.elements.document.files[0],'private');await api(base+'/claim','POST',{business_name:d.business_name,business_number:d.business_number,document_key:key});say('인증 신청 완료')});$('panel').scrollIntoView({behavior:'smooth'});}
-async function claims(){const r=await api('/api/admin/arcade-claims');closePanel();$('panel').innerHTML='<h2>매장 인증 심사</h2>';for(const c of r.items){const el=document.createElement('article');el.innerHTML=`<h3>${esc(c.store_name)}</h3><p>${esc(c.address)} · ${esc(c.business_name)} · ${esc(c.business_number)} · ${esc(c.status)}</p>`;const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=run(fn);el.append(b)};btn('비공개 증빙 보기',async()=>{const res=await fetch(API+'/api/media/'+encodeURIComponent(c.document_key),{headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken()}});if(!res.ok)throw Error('증빙 조회 실패');const url=URL.createObjectURL(await res.blob());const img=document.createElement('img');img.className='photo';img.onload=()=>URL.revokeObjectURL(url);img.src=url;el.append(img)});if(c.status==='pending')for(const status of ['approved','rejected'])btn(status==='approved'?'승인':'반려',async()=>{const reason=status==='rejected'?prompt('반려 사유'):'';if(reason===null||!confirm('처리하시겠습니까?'))return;await api('/api/admin/arcade-claims/'+c.id,'PATCH',{status,reason});await claims()});$('panel').append(el);}}
-$('importData').onclick=run(async()=>{closePanel();form('panel',`<h2>공공데이터 수집</h2><p>먼저 API 응답을 확인합니다. 이 단계에서는 매장 데이터를 저장하지 않습니다.</p>${field('page','조회 페이지',1,'number',true)}`,async(d)=>{const r=await api('/api/admin/public-data','POST',{page:Number(d.page),preview:true});const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=JSON.stringify(r,null,2);$('panel').append(pre);});});
-$('login').onclick=run(()=>signInWithPopup(auth,new GoogleAuthProvider()));$('logout').onclick=run(()=>signOut(auth));$('search').onclick=run(async()=>{page=1;closePanel();await load()});$('add').onclick=()=>storeForm();$('claims').onclick=run(claims);$('prev').onclick=run(async()=>{page=Math.max(1,page-1);await load()});$('next').onclick=run(async()=>{page++;await load()});onAuthStateChanged(auth,async u=>{me=null;closePanel();try{if(u)me=(await api('/api/me')).user;}catch(e){say(e.message)}$('login').hidden=!!u;$('logout').hidden=!u;$('add').hidden=$('claims').hidden=$('importData').hidden=!admin();try{await load()}catch(e){say(e.message)}});drawMap();
-</script></body></html>
+/* =====================================================
+   BBOPKOK API V4.2 IMPORT BETA
+   뽑기의 모든 거래, 한곳에서.
+   Cloudflare Workers + D1 + Firebase Authentication
+===================================================== */
+
+const CONFIG = {
+  NAME: "BBOP MARKET",
+  VERSION: "4.0.0",
+  FIREBASE_PROJECT: "bbop-market",
+  ALLOWED_ORIGINS: [
+    "https://jkm4077-tech.github.io"
+  ],
+  MAX_BODY: 65536,
+  MAX_PAGE_SIZE: 50
+};
+
+const BUSINESS_ROLES = [
+  "business", "vendor", "admin", "superadmin"
+];
+
+const ADMIN_ROLES = ["admin", "superadmin"];
+
+let googleKeys = null;
+let googleKeysExpires = 0;
+
+class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function cors(request) {
+  const origin = request.headers.get("Origin");
+  const headers = {
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400"
+  };
+
+  if (CONFIG.ALLOWED_ORIGINS.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+
+  return headers;
+}
+
+function json(request, data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...cors(request),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
+function fail(status, message) {
+  throw new ApiError(status, message);
+}
+
+function clean(value, max = 200) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function integer(value, min = 0, max = 1000000000) {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < min || n > max) {
+    fail(400, "숫자 입력값이 올바르지 않습니다.");
+  }
+  return n;
+}
+
+async function body(request) {
+  const type = request.headers.get("Content-Type") || "";
+
+  if (!type.includes("application/json")) {
+    fail(415, "JSON 형식으로 요청해 주세요.");
+  }
+
+  const reader = request.body?.getReader();
+
+  if (!reader) fail(400, "입력값이 없습니다.");
+
+  const chunks = [];
+  let size = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    size += value.byteLength;
+
+    if (size > CONFIG.MAX_BODY) {
+      await reader.cancel();
+      fail(413, "요청 용량이 너무 큽니다.");
+    }
+
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      fail(400, "입력값이 올바르지 않습니다.");
+    }
+
+    return data;
+  } catch {
+    fail(400, "JSON 입력값이 올바르지 않습니다.");
+  }
+}
+
+function decode64(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(
+    Math.ceil(normalized.length / 4) * 4, "="
+  );
+
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+}
+
+async function getGoogleKeys(force = false) {
+  if (!force && googleKeys && Date.now() < googleKeysExpires) {
+    return googleKeys;
+  }
+
+  const response = await fetch(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+  );
+
+  if (!response.ok) {
+    fail(503, "인증 서버에 연결할 수 없습니다.");
+  }
+
+  const data = await response.json();
+
+  googleKeys = data.keys || [];
+
+  const cache = response.headers.get("Cache-Control") || "";
+  const maxAge = Number(cache.match(/max-age=(\d+)/)?.[1] || 300);
+
+  googleKeysExpires = Date.now() +
+    Math.min(maxAge, 3600) * 1000;
+
+  return googleKeys;
+}
+
+/* Firebase ID Token 검증 */
+
+async function verifyToken(token) {
+  if (!token || token.length > 12000) {
+    fail(401, "로그인이 필요합니다.");
+  }
+
+  const parts = token.split(".");
+
+  if (parts.length !== 3) {
+    fail(401, "인증 정보가 올바르지 않습니다.");
+  }
+
+  let header, payload;
+
+  try {
+    header = JSON.parse(
+      new TextDecoder().decode(decode64(parts[0]))
+    );
+
+    payload = JSON.parse(
+      new TextDecoder().decode(decode64(parts[1]))
+    );
+  } catch {
+    fail(401, "인증 정보가 올바르지 않습니다.");
+  }
+
+  if (header.alg !== "RS256" || !header.kid) {
+    fail(401, "지원하지 않는 인증 정보입니다.");
+  }
+
+  let keys = await getGoogleKeys();
+  let jwk = keys.find(key => key.kid === header.kid);
+
+  if (!jwk) {
+    keys = await getGoogleKeys(true);
+    jwk = keys.find(key => key.kid === header.kid);
+  }
+
+  if (!jwk) fail(401, "인증 키를 확인할 수 없습니다.");
+
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      hash: "SHA-256"
+    },
+    false,
+    ["verify"]
+  );
+
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    decode64(parts[2]),
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  );
+
+  if (!valid) fail(401, "인증 서명이 올바르지 않습니다.");
+
+  const now = Math.floor(Date.now() / 1000);
+
+  if (
+    payload.aud !== CONFIG.FIREBASE_PROJECT ||
+    payload.iss !==
+      "https://securetoken.google.com/" + CONFIG.FIREBASE_PROJECT ||
+    typeof payload.sub !== "string" ||
+    !payload.sub ||
+    payload.sub.length > 128 ||
+    !Number.isFinite(payload.exp) ||
+    !Number.isFinite(payload.iat) ||
+    !Number.isFinite(payload.auth_time) ||
+    payload.exp <= now ||
+    payload.iat > now + 60 ||
+    payload.auth_time > now + 60
+  ) {
+    fail(401, "인증이 만료되었거나 올바르지 않습니다.");
+  }
+
+  return payload;
+}
+
+/* 회원 확인 및 최초 가입 */
+
+async function getUser(request, env, required = true) {
+  const auth = request.headers.get("Authorization");
+
+  if (!auth) {
+    if (required) fail(401, "로그인이 필요합니다.");
+    return null;
+  }
+
+  if (!auth.startsWith("Bearer ")) {
+    fail(401, "인증 정보가 올바르지 않습니다.");
+  }
+
+  const token = await verifyToken(auth.slice(7));
+
+  let user = await env.DB.prepare(
+    "SELECT * FROM users WHERE uid = ?"
+  ).bind(token.sub).first();
+
+  if (!user) {
+    const setting = await env.DB.prepare(
+      "SELECT value FROM app_settings WHERE key = 'registration_enabled'"
+    ).first();
+
+    if (setting?.value !== "true") {
+      fail(403, "현재 회원가입이 중지되어 있습니다.");
+    }
+
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO users
+      (uid, email, nickname, profile_image, role, status)
+      VALUES (?, ?, ?, ?, 'personal', 'active')
+    `).bind(
+      token.sub,
+      token.email_verified ? clean(token.email, 320) : null,
+      clean(token.name || "뽑마켓 회원", 40),
+      clean(token.picture, 1000) || null
+    ).run();
+
+    user = await env.DB.prepare(
+      "SELECT * FROM users WHERE uid = ?"
+    ).bind(token.sub).first();
+  }
+
+  if (!user || user.status !== "active") {
+    fail(403, "이용이 제한된 계정입니다.");
+  }
+
+  return user;
+}
+
+function requireBusiness(user) {
+  if (!user || !BUSINESS_ROLES.includes(user.role)) {
+    fail(403, "사업자 인증이 필요한 서비스입니다.");
+  }
+}
+
+function requireAdmin(user) {
+  if (!user || !ADMIN_ROLES.includes(user.role)) {
+    fail(403, "관리자 권한이 필요합니다.");
+  }
+}
+
+function publicUser(user) {
+  return {
+    uid: user.uid,
+    nickname: user.nickname,
+    profile_image: user.profile_image,
+    role: user.role,
+    status: user.status,
+    created_at: user.created_at
+  };
+}
+
+function checkMarket(market, user) {
+  if (market === "personal") return;
+
+  if (market === "business" || market === "wholesale") {
+    requireBusiness(user);
+    return;
+  }
+
+  fail(400, "잘못된 마켓 구분입니다.");
+}
+
+async function getListing(env, id, user) {
+  const item = await env.DB.prepare(`
+    SELECT
+      l.id, l.seller_uid, l.category_id,
+      l.market, l.listing_type, l.title,
+      l.description, l.price, l.price_type,
+      l.quantity, l.sold_quantity,
+      l.condition, l.region, l.trade_method,
+      l.manufacturer, l.model_name,
+      l.manufacture_year, l.machine_size,
+      l.machine_weight, l.card_reader,
+      l.status, l.views, l.created_at,
+      u.nickname AS seller_name
+    FROM listings l
+    JOIN users u ON u.uid = l.seller_uid
+    WHERE l.id = ?
+      AND l.status IN ('active','reserved','sold')
+      AND u.status = 'active'
+  `).bind(id).first();
+
+  if (!item) fail(404, "상품을 찾을 수 없습니다.");
+
+  checkMarket(item.market, user);
+
+  return item;
+}
+
+/* API Router */
+
+async function router(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const method = request.method;
+
+  if (method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: cors(request)
+    });
+  }
+
+  if (!env.DB) {
+    fail(503, "D1 데이터베이스 연결이 필요합니다.");
+  }
+
+  /* 서버 상태 확인 */
+
+  if (method === "GET" &&
+      ["/", "/health", "/api/health"].includes(path)) {
+
+    const db = await env.DB.prepare(
+      "SELECT 1 AS connected"
+    ).first();
+
+    const version = await env.DB.prepare(
+      "SELECT value FROM app_settings WHERE key = 'db_version'"
+    ).first();
+
+    const categories = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM categories"
+    ).first();
+
+    return json(request, {
+      ok: true,
+      server: "BBOPKOK API V4.2 IMPORT BETA",
+      status: "READY",
+      database: db?.connected === 1 ? "READY" : "ERROR",
+      dbVersion: version?.value || null,
+      categories: categories?.total || 0,
+      firebaseProject: CONFIG.FIREBASE_PROJECT,
+      authenticationConfigured: true,
+      mediaUpload: true,
+      businessVerification: true,
+      arcadeDirectory: true,
+      payment: false,
+      wholesaleOrder: true,
+      time: new Date().toISOString()
+    });
+  }
+
+  const maintenance = await env.DB.prepare(
+    "SELECT value FROM app_settings WHERE key = 'maintenance_mode'"
+  ).first();
+
+  if (maintenance?.value === "true") {
+    const user = await getUser(request, env, false);
+
+    if (!user || !ADMIN_ROLES.includes(user.role)) {
+      fail(503, "현재 서비스 점검 중입니다.");
+    }
+  }
+
+  // V2 extensions: all protected routes use verified Firebase identity.
+  const db=env.DB;
+  const q=(s,...a)=>db.prepare(s).bind(...a);
+  const one=(s,...a)=>q(s,...a).first();
+  const all=async(s,...a)=>(await q(s,...a).all()).results;
+  const run=(s,...a)=>q(s,...a).run();
+  const ok=(data={})=>json(request,{ok:true,...data});
+  const required=(v,n=100)=>{const s=clean(v,n);if(!s)fail(400,'필수 입력값을 확인하세요.');return s;};
+  const admin=async()=>{const u=await getUser(request,env);requireAdmin(u);return u;};
+  const notify=(uid,type,title,target)=>q('INSERT INTO notifications(uid,type,title,target_id) VALUES(?,?,?,?)',uid,type,title,String(target));
+  const log=(u,action,id)=>q('INSERT INTO admin_logs(admin_uid,action,target_id) VALUES(?,?,?)',u.uid,action,String(id));
+  let m;
+
+  if(path==='/api/admin/public-data' && method==='POST'){
+    const u=await admin(), d=await body(request);
+    if(!env.PUBLIC_DATA_API_KEY)fail(503,'공공데이터 인증키 미설정');
+    const page=integer(d.page||1,1,100000);
+    const endpoint=new URL('https://apis.data.go.kr/1741000/youth_game_providers/info');
+    let key=env.PUBLIC_DATA_API_KEY.trim();try{key=decodeURIComponent(key)}catch{}
+    endpoint.search=new URLSearchParams({serviceKey:key,pageNo:String(page),numOfRows:'100',type:'json'}).toString();
+    let data;try{const res=await fetch(endpoint,{headers:{Accept:'application/json'}});if(!res.ok)throw Error();data=await res.json()}catch{fail(502,'공공데이터 호출 실패: 인증키 및 API 응답 확인 필요');}
+    const b=data.response?.body??data.body??data;
+    const raw=b.items?.item??b.items??b.data;
+    const total=Number(b.totalCount??b.total_count??data.totalCount);
+    if(!Array.isArray(raw)||!Number.isSafeInteger(total)||total<0)fail(502,'공공데이터 응답 구조 확인 필요');
+    const rows=raw.map(r=>({id:clean(r.MNG_NO,100),name:clean(r.BPLC_NM,200),address:clean(r.ROAD_NM_ADDR||r.LOTNO_ADDR,300),status:clean(r.SALS_STTS_CD,20),label:clean(r.SALS_STTS_NM,100),date:clean(r.LCPMT_YMD,20),updated:clean(r.DAT_UPDT_PNT,30),coords:publicCoords(r)}));
+    if(rows.some(r=>!r.id||!['01','02','03','04','05','06'].includes(r.status)))fail(502,'관리번호 또는 영업상태 형식 확인 필요');
+    if(d.preview!==false)return ok({page,total,received:rows.length,sample:rows.slice(0,3)});
+    let saved=0,skipped=0;const statements=[];
+    for(const r of rows){
+      if(!r.name||!r.address){skipped++;continue;}
+      const status=r.status==='01'?'active':'inactive';
+      // Preserve manually edited information and ownership. No automatic merging of ambiguous stores.
+      statements.push(q(`INSERT INTO arcade_stores(name,address,region,created_by,public_data_id,data_source,license_date,business_status,public_updated_at,last_synced_at,status,latitude,longitude)
+      VALUES(?,?,?,?,?,'public',?,?,?,CURRENT_TIMESTAMP,?,?,?)
+      ON CONFLICT(public_data_id) DO UPDATE SET business_status=excluded.business_status,public_updated_at=excluded.public_updated_at,last_synced_at=CURRENT_TIMESTAMP,status=excluded.status,latitude=COALESCE(arcade_stores.latitude,excluded.latitude),longitude=COALESCE(arcade_stores.longitude,excluded.longitude)
+      WHERE arcade_stores.public_updated_at IS NULL OR excluded.public_updated_at>=arcade_stores.public_updated_at`,r.name,r.address,r.address.split(/\s+/)[0],u.uid,r.id,r.date,r.label||r.status,r.updated,status,...r.coords));
+    }
+    for(let i=0;i<statements.length;i+=20){const result=await db.batch(statements.slice(i,i+20));saved+=result.reduce((n,r)=>n+(r.meta.changes||0),0);}
+    return ok({page,total,received:rows.length,saved,skipped,nextPage:page*100<total?page+1:null});
+  }
+
+  if(path==='/api/arcade-map'&&method==='GET'){
+    const term='%'+clean(url.searchParams.get('q'),100)+'%',region='%'+clean(url.searchParams.get('region'),100)+'%';
+    const after=integer(url.searchParams.get('after')||0,0);
+    const items=await all("SELECT id,name,latitude,longitude FROM arcade_stores WHERE status='active' AND latitude IS NOT NULL AND longitude IS NOT NULL AND id>? AND (name LIKE ? OR address LIKE ?) AND COALESCE(region,'') LIKE ? ORDER BY id LIMIT 1000",after,term,term,region);
+    return ok({items,next:items.length===1000?items[999].id:null});
+  }
+  // V4 arcade directory. Existing routes remain unchanged.
+  if(path.startsWith('/api/arcades') || path.startsWith('/api/admin/arcade-claims')) {
+    const actor=()=>getUser(request,env);
+    const isAdmin=u=>ADMIN_ROLES.includes(u.role);
+    const store=async id=>{const s=await one("SELECT * FROM arcade_stores WHERE id=? AND status='active'",id);if(!s)fail(404,'매장 없음');return s;};
+    const manager=async id=>{const u=await actor(),s=await store(id);if(!isAdmin(u)&&!(s.verified===1&&s.owner_uid===u.uid&&BUSINESS_ROLES.includes(u.role)))fail(403,'매장 관리 권한 필요');return u;};
+    const media=async(u,key,vis='public')=>{key=required(key,100);if(!await one('SELECT object_key FROM media_files WHERE object_key=? AND owner_uid=? AND visibility=?',key,u.uid,vis))fail(400,'사진 권한 오류');return key;};
+    const coord=(v,min,max)=>{if(v==null||v==='')return null;const n=Number(v);if(!Number.isFinite(n)||n<min||n>max)fail(400,'좌표 오류');return n;};
+    const fields='id,name,address,address_detail,region,latitude,longitude,phone,opening_hours,description,machine_count,game_price,naver_place_url,verified,views,created_at';
+    if(path==='/api/arcades'&&method==='GET'){
+      const term='%'+clean(url.searchParams.get('q'),100)+'%',region='%'+clean(url.searchParams.get('region'),100)+'%';
+      return ok({items:await all(`SELECT ${fields},(SELECT object_key FROM arcade_photos WHERE store_id=arcade_stores.id ORDER BY id DESC LIMIT 1) AS image_key FROM arcade_stores WHERE status='active' AND (name LIKE ? OR address LIKE ?) AND COALESCE(region,'') LIKE ? ORDER BY id DESC LIMIT 50 OFFSET ?`,term,term,region,(integer(url.searchParams.get('page')||1,1,10000)-1)*50)});
+    }
+    if(path==='/api/arcades'&&method==='POST'){
+      const u=await admin(),d=await body(request),name=required(d.name),address=required(d.address,300),detail=clean(d.address_detail,200);
+      const r=await run(`INSERT INTO arcade_stores(name,address,address_detail,region,latitude,longitude,phone,opening_hours,description,created_by) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM arcade_stores WHERE name=? AND address=? AND COALESCE(address_detail,'')=? AND status='active')`,name,address,detail,clean(d.region),coord(d.latitude,-90,90),coord(d.longitude,-180,180),clean(d.phone,40),clean(d.opening_hours),clean(d.description,3000),u.uid,name,address,detail);
+      if(!r.meta.changes)fail(409,'이미 등록된 매장');return ok({id:r.meta.last_row_id});
+    }
+    if(path==='/api/admin/arcade-claims'&&method==='GET'){await admin();return ok({items:await all('SELECT c.*,s.name AS store_name,s.address FROM arcade_claims c JOIN arcade_stores s ON s.id=c.store_id ORDER BY c.id DESC LIMIT 100')});}
+    let a=path.match(/^\/api\/admin\/arcade-claims\/(\d+)$/);
+    if(a&&method==='PATCH'){
+      const u=await admin(),d=await body(request),id=Number(a[1]);if(!['approved','rejected'].includes(d.status))fail(400,'상태 오류');
+      const c=await one("SELECT * FROM arcade_claims WHERE id=? AND status='pending'",id);if(!c)fail(404,'신청 없음');
+      if(d.status==='approved'){
+        const r=await db.batch([q("UPDATE arcade_stores SET owner_uid=?,verified=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_uid IS NULL AND status='active' AND EXISTS(SELECT 1 FROM arcade_claims WHERE id=? AND status='pending') AND EXISTS(SELECT 1 FROM users WHERE uid=? AND status='active' AND role IN ('business','vendor','admin','superadmin'))",c.uid,c.store_id,id,c.uid),q("UPDATE arcade_claims SET status='approved',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM arcade_stores WHERE id=? AND owner_uid=? AND verified=1)",u.uid,id,c.store_id,c.uid)]);if(!r[0].meta.changes)fail(409,'이미 소유자가 있거나 사업자 인증 필요');
+      }else await run("UPDATE arcade_claims SET status='rejected',rejection_reason=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",clean(d.reason,500),u.uid,id);
+      return ok();
+    }
+    a=path.match(/^\/api\/arcades\/(\d+)(?:\/(photos|posts|reviews|favorite|claim|visits))?$/);
+    if(!a)fail(404,'매장 API 없음');const id=Number(a[1]),part=a[2],s=await store(id);
+    if(!part&&method==='GET')return ok({item:await one(`SELECT ${fields} FROM arcade_stores WHERE id=?`,id),photos:await all('SELECT id,object_key,caption,photo_type,official,created_at FROM arcade_photos WHERE store_id=? ORDER BY id DESC LIMIT 100',id),posts:await all("SELECT id,post_type,title,content,image_key,created_at FROM arcade_posts WHERE store_id=? AND status='active' ORDER BY id DESC LIMIT 50",id),reviews:await all("SELECT r.id,r.rating,r.content,r.image_key,r.owner_reply,r.created_at,u.nickname FROM arcade_reviews r JOIN users u ON u.uid=r.uid WHERE r.store_id=? AND r.status='active' ORDER BY r.id DESC LIMIT 50",id)});
+    if(!part&&method==='PATCH'){await manager(id);const d=await body(request);const allowed=['name','address','address_detail','region','phone','opening_hours','description'];const sets=[],vals=[];for(const k of allowed)if(Object.hasOwn(d,k)){sets.push(k+'=?');vals.push(['name','address'].includes(k)?required(d[k],300):clean(d[k],k==='description'?3000:300));}for(const [k,min,max] of [['latitude',-90,90],['longitude',-180,180]])if(Object.hasOwn(d,k)){sets.push(k+'=?');vals.push(coord(d[k],min,max));}if(sets.length)await run('UPDATE arcade_stores SET '+sets.join(',')+',updated_at=CURRENT_TIMESTAMP WHERE id=?',...vals,id);return ok();}
+    if(part==='photos'&&method==='POST'){const u=await manager(id),d=await body(request),key=await media(u,d.object_key);const r=await run('INSERT INTO arcade_photos(store_id,uploader_uid,object_key,caption,photo_type,official) VALUES(?,?,?,?,?,?)',id,u.uid,key,clean(d.caption,500),clean(d.photo_type,30)||'interior',isAdmin(u)?1:0);return ok({id:r.meta.last_row_id});}
+    if(part==='claim'&&method==='POST'){const u=await actor();requireBusiness(u);if(s.owner_uid)fail(409,'이미 인증된 매장');const d=await body(request),key=await media(u,d.document_key,'private'),num=required(d.business_number).replace(/-/g,'');if(!/^\d{10}$/.test(num))fail(400,'사업자번호 오류');const r=await run("INSERT INTO arcade_claims(store_id,uid,business_name,business_number,document_key) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM arcade_claims WHERE store_id=? AND uid=? AND status='pending')",id,u.uid,required(d.business_name),num,key,id,u.uid);if(!r.meta.changes)fail(409,'심사 중');return ok();}
+    if(part==='posts'&&method==='POST'){const u=await manager(id),d=await body(request),key=d.image_key?await media(u,d.image_key):null,type=d.post_type||'arrival';if(!['arrival','event','notice'].includes(type))fail(400,'유형 오류');const r=await run('INSERT INTO arcade_posts(store_id,author_uid,post_type,title,content,image_key) VALUES(?,?,?,?,?,?)',id,u.uid,type,required(d.title,150),clean(d.content,3000),key);await run("INSERT INTO notifications(uid,type,title,target_id) SELECT uid,'arcade',?,? FROM arcade_favorites WHERE store_id=? AND notify=1 AND uid<>?",clean(s.name+' '+d.title,200),String(id),id,u.uid);return ok({id:r.meta.last_row_id});}
+    if(part==='favorite'){const u=await actor();if(method==='GET')return ok({item:await one('SELECT notify FROM arcade_favorites WHERE uid=? AND store_id=?',u.uid,id)});if(method==='POST'){await run('INSERT OR IGNORE INTO arcade_favorites(uid,store_id) VALUES(?,?)',u.uid,id);return ok();}if(method==='DELETE'){await run('DELETE FROM arcade_favorites WHERE uid=? AND store_id=?',u.uid,id);return ok();}}
+    if(part==='reviews'&&method==='POST'){const u=await actor(),d=await body(request),key=d.image_key?await media(u,d.image_key):null;const r=await run('INSERT INTO arcade_reviews(store_id,uid,rating,content,image_key) VALUES(?,?,?,?,?)',id,u.uid,integer(d.rating,1,5),required(d.content,2000),key);return ok({id:r.meta.last_row_id});}
+    if(part==='visits'&&method==='POST'){const u=await actor(),d=await body(request),key=d.image_key?await media(u,d.image_key):null;await run('INSERT INTO arcade_visits(uid,store_id,image_key) VALUES(?,?,?)',u.uid,id,key);return ok();}
+    fail(405,'지원하지 않는 요청');
+  }
+
+  if(path==='/api/admin/users' && method==='GET'){
+    await admin();const term='%'+clean(url.searchParams.get('q'),100)+'%';
+    return ok({items:await all('SELECT uid,nickname,role,status,created_at FROM users WHERE nickname LIKE ? OR uid LIKE ? ORDER BY created_at DESC LIMIT 50 OFFSET ?',term,term,(integer(url.searchParams.get('page')||1,1,10000)-1)*50)});
+  }
+  if((m=path.match(/^\/api\/admin\/users\/([^/]+)$/))&&method==='PATCH'){
+    const u=await admin(),d=await body(request),id=decodeURIComponent(m[1]);
+    const t=await one('SELECT role,status FROM users WHERE uid=?',id);
+    if(!t)fail(404,'회원 없음');if(id===u.uid||ADMIN_ROLES.includes(t.role))fail(403,'관리자 보호');
+    const status=d.status??t.status;if(!['active','suspended'].includes(status))fail(400,'상태 오류');
+    if(d.role!==undefined&&d.role!==t.role)fail(400,'등급 변경은 인증 승인 메뉴를 사용하세요.');
+    await db.batch([q('UPDATE users SET status=?,updated_at=CURRENT_TIMESTAMP WHERE uid=? AND role NOT IN (\'admin\',\'superadmin\')',status,id),log(u,'user_status',id)]);return ok();
+  }
+  if(path==='/api/media'&&method==='POST'){
+    const u=await getUser(request,env),vis=url.searchParams.get('visibility')||'public';
+    if(!['public','business','private'].includes(vis))fail(400,'공개 범위 오류');if(vis==='business')requireBusiness(u);
+    const mime=request.headers.get('Content-Type');if(!['image/jpeg','image/png','image/webp'].includes(mime))fail(415,'이미지만 가능');
+    const reader=request.body?.getReader();if(!reader)fail(400,'파일 없음');let size=0,parts=[];
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>500000){await reader.cancel();fail(413,'사진은 500KB 이하');}parts.push(value);}
+    const bytes=new Uint8Array(size);let off=0;for(const p of parts){bytes.set(p,off);off+=p.length;}
+    const valid=mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:mime==='image/png'?bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71: String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP';if(!valid)fail(400,'이미지 형식 오류');
+    const key=crypto.randomUUID();const r=await run(`INSERT INTO media_files(object_key,owner_uid,visibility,mime_type,file_data,byte_size) SELECT ?,?,?,?,?,? WHERE (SELECT COALESCE(SUM(byte_size),0) FROM media_files WHERE owner_uid=?)+?<=20000000 AND (SELECT COALESCE(SUM(byte_size),0) FROM media_files)+?<=300000000`,key,u.uid,vis,mime,bytes.buffer,size,u.uid,size,size);if(!r.meta.changes)fail(413,'저장 한도 초과');return ok({object_key:key});
+  }
+  if((m=path.match(/^\/api\/media\/([a-zA-Z0-9_-]+)$/))&&method==='GET'){
+    const f=await one('SELECT owner_uid,visibility,mime_type FROM media_files WHERE object_key=?',m[1]);if(!f)fail(404,'사진 없음');
+    const u=await getUser(request,env,false);if(f.visibility==='private'&&(!u||!(u.uid===f.owner_uid||ADMIN_ROLES.includes(u.role))))fail(403,'비공개');if(f.visibility==='business')requireBusiness(u);
+    const data=await one('SELECT file_data FROM media_files WHERE object_key=?',m[1]);return new Response(new Uint8Array(data.file_data),{headers:{...cors(request),'Content-Type':f.mime_type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  }
+  if(path==='/api/business/verification'&&method==='GET'){const u=await getUser(request,env);return ok({item:await one('SELECT id,business_name,status,rejection_reason,created_at FROM business_verifications WHERE uid=? ORDER BY id DESC LIMIT 1',u.uid)});}
+  if(path==='/api/business/verification'&&method==='POST'){
+    const u=await getUser(request,env),d=await body(request);if(u.role!=='personal')fail(400,'이미 인증된 계정');
+    const key=required(d.document_key),f=await one("SELECT object_key FROM media_files WHERE object_key=? AND owner_uid=? AND visibility='private'",key,u.uid);if(!f)fail(400,'비공개 증빙 필요');
+    const num=required(d.business_number).replace(/-/g,'');if(!/^\d{10}$/.test(num))fail(400,'사업자번호 10자리');
+    const r=await run("INSERT INTO business_verifications(uid,business_name,business_number,representative,document_key,status) SELECT ?,?,?,?,?,'pending' WHERE NOT EXISTS(SELECT 1 FROM business_verifications WHERE uid=? AND status='pending')",u.uid,required(d.business_name),num,required(d.representative),key,u.uid);if(!r.meta.changes)fail(409,'심사 중');return ok();
+  }
+  if(path==='/api/admin/verifications'&&method==='GET'){await admin();return ok({items:await all('SELECT * FROM business_verifications ORDER BY id DESC LIMIT 100')});}
+  if((m=path.match(/^\/api\/admin\/verifications\/(\d+)$/))&&method==='PATCH'){
+    const u=await admin(),d=await body(request),id=Number(m[1]);if(!['approved','rejected'].includes(d.status))fail(400,'상태 오류');
+    const t=await one("SELECT * FROM business_verifications WHERE id=? AND status='pending'",id);if(!t)fail(404,'신청 없음');
+    const steps=[q("UPDATE business_verifications SET status=?,rejection_reason=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",d.status,clean(d.reason,500),u.uid,id)];
+    if(d.status==='approved')steps.push(q("UPDATE users SET role='business' WHERE uid=? AND role='personal' AND EXISTS(SELECT 1 FROM business_verifications WHERE id=? AND status='approved')",t.uid,id));steps.push(notify(t.uid,'verification',d.status,id),log(u,'verification_'+d.status,id));await db.batch(steps);return ok();
+  }
+  if((m=path.match(/^\/api\/listings\/(\d+)\/images$/))&&method==='POST'){
+    const u=await getUser(request,env),d=await body(request),id=Number(m[1]);const l=await one('SELECT * FROM listings WHERE id=?',id);if(!l||l.seller_uid!==u.uid)fail(403,'권한 없음');checkMarket(l.market,u);
+    const keys=d.keys;if(!Array.isArray(keys)||keys.length>10||new Set(keys).size!==keys.length)fail(400,'최대 10장');for(const k of keys){if(typeof k!=='string'||!await one('SELECT object_key FROM media_files WHERE object_key=? AND owner_uid=? AND visibility=?',k,u.uid,l.market==='business'?'business':'public'))fail(400,'사진 권한 오류');}
+    await db.batch([q('DELETE FROM listing_images WHERE listing_id=?',id),...keys.map((k,i)=>q('INSERT INTO listing_images(listing_id,object_key,sort_order) VALUES(?,?,?)',id,k,i))]);return ok();
+  }
+  if(path==='/api/chat/rooms'&&method==='POST'){
+    const u=await getUser(request,env),d=await body(request),l=await getListing(env,integer(d.listing_id,1),u);if(l.seller_uid===u.uid)fail(400,'본인 상품');
+    if(await one('SELECT 1 FROM user_blocks WHERE (blocker_uid=? AND blocked_uid=?) OR (blocker_uid=? AND blocked_uid=?)',u.uid,l.seller_uid,l.seller_uid,u.uid))fail(403,'채팅 제한');
+    await run('INSERT INTO chat_rooms(listing_id,buyer_uid,seller_uid) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM chat_rooms WHERE listing_id=? AND buyer_uid=? AND seller_uid=?)',l.id,u.uid,l.seller_uid,l.id,u.uid,l.seller_uid);return ok({item:await one('SELECT id FROM chat_rooms WHERE listing_id=? AND buyer_uid=? AND seller_uid=?',l.id,u.uid,l.seller_uid)});
+  }
+  if(path==='/api/chat/rooms'&&method==='GET'){const u=await getUser(request,env);return ok({items:await all("SELECT r.id,r.listing_id,r.buyer_uid,r.seller_uid,l.title FROM chat_rooms r JOIN listings l ON l.id=r.listing_id WHERE (r.buyer_uid=? OR r.seller_uid=?) AND (l.market='personal' OR ?=1) ORDER BY r.id DESC LIMIT 100",u.uid,u.uid,BUSINESS_ROLES.includes(u.role)?1:0)});}
+  if((m=path.match(/^\/api\/chat\/rooms\/(\d+)\/messages$/))&&['GET','POST'].includes(method)){
+    const u=await getUser(request,env),id=Number(m[1]),r=await one('SELECT r.*,l.market FROM chat_rooms r JOIN listings l ON l.id=r.listing_id WHERE r.id=?',id);if(!r||![r.buyer_uid,r.seller_uid].includes(u.uid))fail(403,'채팅 권한 없음');checkMarket(r.market,u);const other=r.buyer_uid===u.uid?r.seller_uid:r.buyer_uid;
+    if(method==='GET'){await run('UPDATE chat_messages SET read_at=CURRENT_TIMESTAMP WHERE room_id=? AND sender_uid<>? AND read_at IS NULL',id,u.uid);return ok({items:(await all('SELECT * FROM chat_messages WHERE room_id=? ORDER BY id DESC LIMIT 100',id)).reverse()});}
+    if(await one('SELECT 1 FROM user_blocks WHERE (blocker_uid=? AND blocked_uid=?) OR (blocker_uid=? AND blocked_uid=?)',u.uid,other,other,u.uid))fail(403,'채팅 제한');const d=await body(request);await db.batch([q('INSERT INTO chat_messages(room_id,sender_uid,message) VALUES(?,?,?)',id,u.uid,required(d.message,2000)),notify(other,'chat','새 메시지',id)]);return ok();
+  }
+  if(path==='/api/notifications'&&method==='GET'){const u=await getUser(request,env);return ok({items:await all('SELECT * FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 100',u.uid)});}
+  if(path==='/api/notifications/read'&&method==='POST'){const u=await getUser(request,env);await run('UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE uid=? AND read_at IS NULL',u.uid);return ok();}
+  if(path==='/api/vendors/apply'&&method==='POST'){const u=await getUser(request,env),d=await body(request);if(u.role!=='business')fail(403,'사업자 인증 필요');await run("INSERT INTO vendors(owner_uid,name,description,status) VALUES(?,?,?,'pending') ON CONFLICT(owner_uid) DO NOTHING",u.uid,required(d.name),clean(d.description,2000));return ok();}
+  if(path==='/api/admin/vendors'&&method==='GET'){await admin();return ok({items:await all('SELECT * FROM vendors ORDER BY id DESC LIMIT 100')});}
+  if((m=path.match(/^\/api\/admin\/vendors\/(\d+)$/))&&method==='PATCH'){const u=await admin(),d=await body(request),id=Number(m[1]);if(!['active','rejected'].includes(d.status))fail(400,'상태 오류');const v=await one("SELECT * FROM vendors WHERE id=? AND status='pending'",id);if(!v)fail(404,'신청 없음');await db.batch([q("UPDATE vendors SET status=? WHERE id=? AND status='pending'",d.status,id),...(d.status==='active'?[q("UPDATE users SET role='vendor' WHERE uid=? AND role='business' AND EXISTS(SELECT 1 FROM vendors WHERE id=? AND status='active')",v.owner_uid,id)]:[]),log(u,'vendor_'+d.status,id),notify(v.owner_uid,'vendor',d.status,id)]);return ok();}
+  if(path==='/api/vendor/products'&&['GET','POST'].includes(method)){const u=await getUser(request,env);if(u.role!=='vendor')fail(403,'업체 권한 필요');const v=await one("SELECT id FROM vendors WHERE owner_uid=? AND status='active'",u.uid);if(!v)fail(403,'입점 필요');if(method==='GET')return ok({items:await all('SELECT * FROM wholesale_products WHERE vendor_id=? ORDER BY id DESC LIMIT 100',v.id)});const d=await body(request);const r=await run('INSERT INTO wholesale_products(vendor_id,name,description,unit_price,pack_size,pack_type,stock,min_order,shipping_fee) VALUES(?,?,?,?,?,?,?,?,?)',v.id,required(d.name),clean(d.description,5000),integer(d.unit_price),integer(d.pack_size??1,1,10000),clean(d.pack_type||'봉',20),integer(d.stock??0,0,100000),integer(d.min_order??1,1,100000),integer(d.shipping_fee??0));return ok({id:r.meta.last_row_id});}
+  if(path==='/api/admin/advertisements'&&method==='GET'){await admin();return ok({items:await all('SELECT * FROM advertisements ORDER BY id DESC LIMIT 100')});}
+  if(path==='/api/admin/advertisements'&&method==='POST'){const u=await admin(),d=await body(request);const vid=integer(d.vendor_id,1);if(!await one("SELECT id FROM vendors WHERE id=? AND status='active'",vid))fail(400,'업체 없음');const r=await run("INSERT INTO advertisements(vendor_id,title,description,position,priority,status) VALUES(?,?,?,'wholesale_top',?,'active')",vid,required(d.title),clean(d.description,500),integer(d.priority??0,0,10000));await run('INSERT INTO admin_logs(admin_uid,action,target_id) VALUES(?,?,?)',u.uid,'advertisement_create',String(r.meta.last_row_id));return ok({id:r.meta.last_row_id});}
+  if(path==='/api/orders'&&method==='GET'){const u=await getUser(request,env);requireBusiness(u);return ok({items:await all('SELECT * FROM orders WHERE buyer_uid=? ORDER BY id DESC LIMIT 100',u.uid)});}
+  if(path==='/api/orders'&&method==='POST'){
+    const u=await getUser(request,env);requireBusiness(u);const d=await body(request),pid=integer(d.product_id,1),qty=integer(d.quantity,1,100000);const p=await one("SELECT p.*,v.owner_uid FROM wholesale_products p JOIN vendors v ON v.id=p.vendor_id JOIN users s ON s.uid=v.owner_uid WHERE p.id=? AND p.status='active' AND v.status='active' AND s.status='active' AND s.role='vendor'",pid);if(!p||p.owner_uid===u.uid||qty<p.min_order)fail(400,'주문 불가');
+    const subtotal=p.unit_price*p.pack_size*qty,total=subtotal+p.shipping_fee;if(!Number.isSafeInteger(total)||total>1000000000)fail(400,'주문 금액 초과');const number=crypto.randomUUID();
+    const receiver=required(d.receiver),phone=required(d.receiver_phone,30),address=required(d.address,300);
+    const result=await db.batch([q("INSERT INTO orders(order_number,buyer_uid,vendor_id,product_total,shipping_fee,total_amount,receiver,receiver_phone,address,address_detail) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM wholesale_products p JOIN vendors v ON v.id=p.vendor_id JOIN users s ON s.uid=v.owner_uid WHERE p.id=? AND p.stock>=? AND p.min_order<=? AND p.unit_price=? AND p.pack_size=? AND p.shipping_fee=? AND p.status='active' AND v.status='active' AND s.status='active' AND s.role='vendor')",number,u.uid,p.vendor_id,subtotal,p.shipping_fee,total,receiver,phone,address,clean(d.address_detail,200),pid,qty,qty,p.unit_price,p.pack_size,p.shipping_fee),q('INSERT INTO order_items(order_id,product_id,product_name,unit_price,pack_size,quantity,subtotal) SELECT id,?,?,?,?,?,? FROM orders WHERE order_number=?',pid,p.name,p.unit_price,p.pack_size,qty,subtotal,number),q('UPDATE wholesale_products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND EXISTS(SELECT 1 FROM orders WHERE order_number=?)',qty,pid,number)]);if(!result[0].meta.changes)fail(409,'재고 또는 가격 변경');return ok({order_number:number,total_amount:total});
+  }
+  if(path==='/api/vendor/orders'&&method==='GET'){const u=await getUser(request,env);if(u.role!=='vendor')fail(403,'업체 권한 필요');return ok({items:await all("SELECT o.* FROM orders o JOIN vendors v ON v.id=o.vendor_id WHERE v.owner_uid=? AND v.status='active' ORDER BY o.id DESC LIMIT 100",u.uid)});}
+  if((m=path.match(/^\/api\/vendor\/orders\/(\d+)$/))&&method==='PATCH'){const u=await getUser(request,env),d=await body(request);if(u.role!=='vendor')fail(403,'업체 권한 필요');const prev={confirmed:'pending',shipped:'confirmed',delivered:'shipped'}[d.status];if(!prev)fail(400,'상태 오류');const r=await run("UPDATE orders SET order_status=?,tracking_number=?,delivery_company=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND order_status=? AND vendor_id IN(SELECT id FROM vendors WHERE owner_uid=? AND status='active')",d.status,clean(d.tracking_number,100),clean(d.delivery_company,100),Number(m[1]),prev,u.uid);if(!r.meta.changes)fail(409,'상태 또는 권한 오류');return ok();}
+
+  /* 로그인 및 내 정보 */
+
+  if (path === "/api/me" && method === "GET") {
+    const user = await getUser(request, env);
+
+    return json(request, {
+      ok: true,
+      user: {
+        ...publicUser(user),
+        email: user.email,
+        phone: user.phone
+      }
+    });
+  }
+
+  if (path === "/api/me" && method === "PATCH") {
+    const user = await getUser(request, env);
+    const data = await body(request);
+    const nickname = clean(data.nickname, 40);
+
+    if (nickname.length < 2) {
+      fail(400, "닉네임은 2글자 이상 입력해 주세요.");
+    }
+
+    await env.DB.prepare(`
+      UPDATE users
+      SET nickname = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE uid = ?
+    `).bind(nickname, user.uid).run();
+
+    return json(request, { ok: true });
+  }
+
+  /* 카테고리 */
+
+  if (path === "/api/categories" && method === "GET") {
+    const user = await getUser(request, env, false);
+    const market = url.searchParams.get("market") || "personal";
+
+    checkMarket(market, user);
+
+    const result = await env.DB.prepare(`
+      SELECT id, market, name, sort_order
+      FROM categories
+      WHERE market = ? AND enabled = 1
+      ORDER BY sort_order ASC
+    `).bind(market).all();
+
+    return json(request, {
+      ok: true,
+      items: result.results
+    });
+  }
+
+  /* 중고 상품 목록 및 검색 */
+
+  if (path === "/api/listings" && method === "GET") {
+    const user = await getUser(request, env, false);
+    const market = url.searchParams.get("market") || "personal";
+
+    if (!["personal", "business"].includes(market)) {
+      fail(400, "잘못된 마켓입니다.");
+    }
+
+    checkMarket(market, user);
+
+    const page = integer(url.searchParams.get("page") || 1, 1, 1000);
+
+    const limit = integer(
+      url.searchParams.get("limit") || 20,
+      1,
+      CONFIG.MAX_PAGE_SIZE
+    );
+
+    const keyword = clean(url.searchParams.get("q"), 100);
+    const region = clean(url.searchParams.get("region"), 100);
+    const category = url.searchParams.get("category");
+
+    const conditions = [
+      "l.market = ?",
+      "l.status IN ('active','reserved')",
+      "u.status = 'active'"
+    ];
+
+    const values = [market];
+
+    if (keyword) {
+      conditions.push(
+        "(l.title LIKE ? OR l.description LIKE ?)"
+      );
+      values.push("%" + keyword + "%", "%" + keyword + "%");
+    }
+
+    if (region) {
+      conditions.push("l.region LIKE ?");
+      values.push("%" + region + "%");
+    }
+
+    if (category) {
+      conditions.push("l.category_id = ?");
+      values.push(integer(category, 1));
+    }
+
+    const sortMap = {
+      latest: "l.bumped_at DESC, l.id DESC",
+      low_price: "l.price ASC, l.id DESC",
+      high_price: "l.price DESC, l.id DESC",
+      popular: "l.views DESC, l.id DESC"
+    };
+
+    const sort = sortMap[url.searchParams.get("sort")] ||
+      sortMap.latest;
+
+    const result = await env.DB.prepare(`
+      SELECT
+        l.id, l.title, l.price, l.market,
+        l.category_id, l.condition, l.region,
+        l.status, l.quantity, l.views,
+        l.created_at, l.manufacturer, l.model_name,
+        u.nickname AS seller_name
+      FROM listings l
+      JOIN users u ON u.uid = l.seller_uid
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY ${sort}
+      LIMIT ? OFFSET ?
+    `).bind(
+      ...values, limit, (page - 1) * limit
+    ).all();
+
+    return json(request, {
+      ok: true,
+      page,
+      items: result.results
+    });
+  }
+
+  /* 중고 상품 등록 */
+
+  if (path === "/api/listings" && method === "POST") {
+    const user = await getUser(request, env);
+    const data = await body(request);
+
+    const market = data.market || "personal";
+
+    if (!["personal", "business"].includes(market)) {
+      fail(400, "잘못된 마켓입니다.");
+    }
+
+    checkMarket(market, user);
+
+    const title = clean(data.title, 100);
+    const description = clean(data.description, 5000);
+    const price = integer(data.price ?? 0);
+    const quantity = integer(data.quantity ?? 1, 1, 100000);
+    const categoryId = integer(data.category_id, 1);
+
+    if (title.length < 2 || description.length < 2) {
+      fail(400, "제목과 상품 설명을 입력해 주세요.");
+    }
+
+    const category = await env.DB.prepare(`
+      SELECT id FROM categories
+      WHERE id = ? AND market = ? AND enabled = 1
+    `).bind(categoryId, market).first();
+
+    if (!category) fail(400, "잘못된 카테고리입니다.");
+
+    const listingType =
+      data.listing_type === "buy" ? "buy" : "sell";
+
+    const result = await env.DB.prepare(`
+      INSERT INTO listings (
+        seller_uid, category_id, market,
+        listing_type, title, description,
+        price, quantity, condition, region,
+        trade_method, manufacturer, model_name,
+        manufacture_year, card_reader, status
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active'
+      )
+    `).bind(
+      user.uid,
+      categoryId,
+      market,
+      listingType,
+      title,
+      description,
+      price,
+      quantity,
+      clean(data.condition, 50),
+      clean(data.region, 100),
+      clean(data.trade_method, 50),
+      market === "business" ? clean(data.manufacturer, 100) : null,
+      market === "business" ? clean(data.model_name, 100) : null,
+      market === "business" && data.manufacture_year
+        ? integer(data.manufacture_year, 1950, 2100)
+        : null,
+      market === "business" && data.card_reader === true ? 1 : 0
+    ).run();
+
+    return json(request, {
+      ok: true,
+      id: result.meta.last_row_id
+    }, 201);
+  }
+
+  /* 상품 상세 */
+
+  const listingMatch = path.match(/^\/api\/listings\/(\d+)$/);
+
+  if (listingMatch && method === "GET") {
+    const user = await getUser(request, env, false);
+    const item = await getListing(
+      env, integer(listingMatch[1], 1), user
+    );
+
+    item.images = (await env.DB.prepare("SELECT object_key FROM listing_images WHERE listing_id=? ORDER BY sort_order").bind(item.id).all()).results;
+    return json(request, { ok: true, item });
+  }
+
+  /* 상품 상태 변경 */
+
+  const statusMatch = path.match(
+    /^\/api\/listings\/(\d+)\/status$/
+  );
+
+  if (statusMatch && method === "PATCH") {
+    const user = await getUser(request, env);
+    const id = integer(statusMatch[1], 1);
+    const data = await body(request);
+
+    const item = await env.DB.prepare(
+      "SELECT id, seller_uid, market FROM listings WHERE id = ?"
+    ).bind(id).first();
+
+    if (!item) fail(404, "상품을 찾을 수 없습니다.");
+
+    checkMarket(item.market, user);
+
+    if (item.seller_uid !== user.uid &&
+        !ADMIN_ROLES.includes(user.role)) {
+      fail(403, "상품 수정 권한이 없습니다.");
+    }
+
+    if (!["active", "reserved", "sold", "hidden"].includes(data.status)) {
+      fail(400, "잘못된 상품 상태입니다.");
+    }
+
+    await env.DB.prepare(`
+      UPDATE listings
+      SET status = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(data.status, id).run();
+
+    return json(request, { ok: true });
+  }
+
+  /* 관심 상품 */
+
+  if (path === "/api/favorites" && method === "GET") {
+    const user = await getUser(request, env);
+
+    const markets = BUSINESS_ROLES.includes(user.role)
+      ? "('personal','business')"
+      : "('personal')";
+
+    const result = await env.DB.prepare(`
+      SELECT l.id, l.title, l.price, l.market,
+             l.region, l.status, f.created_at
+      FROM favorites f
+      JOIN listings l ON l.id = f.listing_id
+      JOIN users u ON u.uid = l.seller_uid
+      WHERE f.uid = ?
+        AND l.market IN ${markets}
+        AND l.status IN ('active','reserved','sold')
+        AND u.status = 'active'
+      ORDER BY f.created_at DESC
+      LIMIT 100
+    `).bind(user.uid).all();
+
+    return json(request, {
+      ok: true,
+      items: result.results
+    });
+  }
+
+  const favoriteMatch = path.match(
+    /^\/api\/favorites\/(\d+)$/
+  );
+
+  if (favoriteMatch &&
+      ["POST", "DELETE"].includes(method)) {
+
+    const user = await getUser(request, env);
+    const id = integer(favoriteMatch[1], 1);
+
+    if (method === "POST") {
+      await getListing(env, id, user);
+
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO favorites (uid, listing_id)
+        VALUES (?, ?)
+      `).bind(user.uid, id).run();
+    } else {
+      await env.DB.prepare(`
+        DELETE FROM favorites
+        WHERE uid = ? AND listing_id = ?
+      `).bind(user.uid, id).run();
+    }
+
+    return json(request, {
+      ok: true,
+      favorite: method === "POST"
+    });
+  }
+
+  /* 도매업체 목록: 인증 사업자 전용 */
+
+  if (path === "/api/vendors" && method === "GET") {
+    const user = await getUser(request, env);
+    requireBusiness(user);
+
+    const result = await env.DB.prepare(`
+      SELECT v.id, v.name, v.description,
+             v.notice, v.created_at
+      FROM vendors v
+      JOIN users u ON u.uid = v.owner_uid
+      WHERE v.status = 'active'
+        AND u.status = 'active'
+        AND u.role = 'vendor'
+      ORDER BY v.id DESC
+      LIMIT 100
+    `).all();
+
+    return json(request, {
+      ok: true,
+      items: result.results
+    });
+  }
+
+  /* 도매 상품 목록: 인증 사업자 전용 */
+
+  if (path === "/api/wholesale/products" && method === "GET") {
+    const user = await getUser(request, env);
+    requireBusiness(user);
+
+    const vendorId = url.searchParams.get("vendor_id");
+    const keyword = clean(url.searchParams.get("q"), 100);
+
+    const conditions = [
+      "p.status = 'active'",
+      "v.status = 'active'",
+      "u.status = 'active'",
+      "u.role = 'vendor'"
+    ];
+
+    const values = [];
+
+    if (vendorId) {
+      conditions.push("p.vendor_id = ?");
+      values.push(integer(vendorId, 1));
+    }
+
+    if (keyword) {
+      conditions.push("p.name LIKE ?");
+      values.push("%" + keyword + "%");
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT p.id, p.vendor_id, p.name,
+             p.description, p.unit_price,
+             p.pack_size, p.pack_type, p.stock,
+             p.min_order, p.shipping_fee,
+             p.vat_included, p.created_at,
+             v.name AS vendor_name
+      FROM wholesale_products p
+      JOIN vendors v ON v.id = p.vendor_id
+      JOIN users u ON u.uid = v.owner_uid
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY p.id DESC
+      LIMIT 50
+    `).bind(...values).all();
+
+    return json(request, {
+      ok: true,
+      items: result.results
+    });
+  }
+
+  /* 광고 배너: 초기 사업자 마켓 전용 */
+
+  if (path === "/api/advertisements" && method === "GET") {
+    const user = await getUser(request, env);
+    requireBusiness(user);
+
+    const setting = await env.DB.prepare(`
+      SELECT value FROM app_settings
+      WHERE key = 'advertisement_enabled'
+    `).first();
+
+    if (setting?.value !== "true") {
+      return json(request, { ok: true, items: [] });
+    }
+
+    const position = clean(
+      url.searchParams.get("position") || "wholesale_top", 50
+    );
+
+    const result = await env.DB.prepare(`
+      SELECT id, vendor_id, product_id,
+             title, description, position
+      FROM advertisements
+      WHERE status = 'active'
+        AND position = ?
+        AND (start_at IS NULL OR datetime(start_at) <= CURRENT_TIMESTAMP)
+        AND (end_at IS NULL OR datetime(end_at) >= CURRENT_TIMESTAMP)
+      ORDER BY priority DESC, id DESC
+      LIMIT 20
+    `).bind(position).all();
+
+    return json(request, {
+      ok: true,
+      items: result.results
+    });
+  }
+
+  /* 관리자 통계 */
+
+  if (path === "/api/admin/stats" && method === "GET") {
+    const user = await getUser(request, env);
+    requireAdmin(user);
+
+    const stats = await env.DB.prepare(`
+      SELECT
+        (SELECT COUNT(*) FROM users) AS total_users,
+        (SELECT COUNT(*) FROM users
+          WHERE role = 'personal') AS personal_users,
+        (SELECT COUNT(*) FROM users
+          WHERE role = 'business') AS business_users,
+        (SELECT COUNT(*) FROM vendors
+          WHERE status = 'active') AS active_vendors,
+        (SELECT COUNT(*) FROM listings
+          WHERE market = 'personal') AS personal_listings,
+        (SELECT COUNT(*) FROM listings
+          WHERE market = 'business') AS business_listings,
+        (SELECT COUNT(*) FROM wholesale_products) AS wholesale_products,
+        (SELECT COUNT(*) FROM business_verifications
+          WHERE status = 'pending') AS pending_verifications,
+        (SELECT COUNT(*) FROM reports
+          WHERE status = 'pending') AS pending_reports,
+        (SELECT COUNT(*) FROM orders) AS total_orders
+    `).first();
+
+    return json(request, {
+      ok: true,
+      stats
+    });
+  }
+
+  /* 관리자 회원 목록 */
+
+  if (path === "/api/admin/users" && method === "GET") {
+    const user = await getUser(request, env);
+    requireAdmin(user);
+
+    const page = integer(
+      url.searchParams.get("page") || 1, 1, 10000
+    );
+
+    const result = await env.DB.prepare(`
+      SELECT uid, nickname, role, status, created_at
+      FROM users
+      ORDER BY created_at DESC
+      LIMIT 50 OFFSET ?
+    `).bind((page - 1) * 50).all();
+
+    return json(request, {
+      ok: true,
+      page,
+      items: result.results
+    });
+  }
+
+  fail(404, "존재하지 않는 API입니다.");
+}
+
+function publicCoords(r){
+ const x=Number(r.CRD_INFO_X_EPSG5179),y=Number(r.CRD_INFO_Y_EPSG5179);
+ if(!r.CRD_INFO_X_EPSG5179||!r.CRD_INFO_Y_EPSG5179||!Number.isFinite(x)||!Number.isFinite(y))return [null,null];
+ const a=6378137,e=0.0066943800229,k=.9996,rad=Math.PI/180,ep=e/(1-e);
+ const A=1-e/4-3*e*e/64-5*e**3/256,B=3*e/8+3*e*e/32+45*e**3/1024,C=15*e*e/256+45*e**3/1024,D=35*e**3/3072;
+ const p=38*rad,M0=a*(A*p-B*Math.sin(2*p)+C*Math.sin(4*p)-D*Math.sin(6*p));
+ const mu=(M0+(y-2000000)/k)/(a*A),e1=(1-Math.sqrt(1-e))/(1+Math.sqrt(1-e));
+ const f=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+151*e1**3/96*Math.sin(6*mu)+1097*e1**4/512*Math.sin(8*mu);
+ const t=Math.tan(f)**2,c=ep*Math.cos(f)**2,n=a/Math.sqrt(1-e*Math.sin(f)**2),R=a*(1-e)/(1-e*Math.sin(f)**2)**1.5,d=(x-1000000)/(n*k);
+ const lat=(f-n*Math.tan(f)/R*(d*d/2-(5+3*t+10*c-4*c*c-9*ep)*d**4/24+(61+90*t+298*c+45*t*t-252*ep-3*c*c)*d**6/720))/rad;
+ const lng=127.5+(d-(1+2*t+c)*d**3/6+(5-2*c+28*t-3*c*c+8*ep+24*t*t)*d**5/120)/Math.cos(f)/rad;
+ return lat>=32&&lat<=40&&lng>=123&&lng<=133?[lat,lng]:[null,null];
+}
+
+/* Worker 실행 */
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await router(request, env);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        return json(request, {
+          ok: false,
+          message: error.message
+        }, error.status);
+      }
+
+      console.error("BBOP API internal error");
+
+      return json(request, {
+        ok: false,
+        message: "서버 처리 중 오류가 발생했습니다."
+      }, 500);
+    }
+  }
+};
